@@ -696,9 +696,19 @@ pub fn inspect_office_sync(path: &str) -> Result<OfficePreview, String> {
 
 #[tauri::command]
 pub async fn inspect_office_document(path: String) -> Result<OfficePreview, String> {
-    tauri::async_runtime::spawn_blocking(move || inspect_office_sync(&path))
-        .await
-        .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || {
+        let resolved = if path.starts_with("phone://") {
+            crate::phone::engine()
+                .ensure_full_file_cached(&path)?
+                .to_string_lossy()
+                .to_string()
+        } else {
+            path
+        };
+        inspect_office_sync(&resolved)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 fn parse_pe_headers(bytes: &[u8]) -> (String, String) {
@@ -911,6 +921,17 @@ pub async fn inspect_executable(path: String) -> Result<ExecutableInfo, String> 
 #[tauri::command]
 pub async fn list_subfolders(path: String) -> Result<Vec<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        if path.starts_with("phone://") {
+            let entries = crate::phone::engine().list_phone_directory(&path, false)?;
+            let mut dirs: Vec<String> = entries
+                .into_iter()
+                .filter(|e| e.is_dir)
+                .map(|e| e.name)
+                .collect();
+            dirs.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
+            dirs.truncate(120);
+            return Ok(dirs);
+        }
         let read_dir = fs::read_dir(&path).map_err(|e| e.to_string())?;
         let mut dirs: Vec<String> = Vec::new();
         for item in read_dir.flatten() {

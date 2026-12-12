@@ -1,0 +1,9 @@
+node_modules/
+target/
+src-tauri/target/
+build/
+folio-android/build/
+folio-android/app/build/
+dist/
+.gradle/
+folio-android/.gradle/

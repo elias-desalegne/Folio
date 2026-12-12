@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clean Apple/Google style frosted folder + bridge icon -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M28,36 C28,32.69 30.69,30 34,30 L45,30 L50,36 L74,36 C77.31,36 80,38.69 80,42 L80,44 L28,44 Z" />
+    <path
+        android:fillColor="#60CDFF"
+        android:pathData="M26,41 C26,38.79 27.79,37 30,37 L78,37 C80.21,37 82,38.79 82,41 L82,72 C82,75.31 79.31,78 76,78 L32,78 C28.69,78 26,75.31 26,72 Z" />
+    <!-- Subtle inner bridge arc -->
+    <path
+        android:fillColor="#0A1220"
+        android:fillAlpha="0.22"
+        android:pathData="M42,57 C42,51.48 46.48,47 52,47 L56,47 C61.52,47 66,51.48 66,57 L66,61 C66,66.52 61.52,71 56,71 L52,71 C46.48,71 42,66.52 42,61 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,54 L60,54 L60,57 L48,57 Z M48,60 L56,60 L56,63 L48,63 Z" />
+</vector>

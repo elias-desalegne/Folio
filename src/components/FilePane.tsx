@@ -53,6 +53,7 @@ interface FilePaneProps {
   onOpenEntry: (entry: FileEntry) => void;
   onSortChange: (field: SortField) => void;
   onContextMenu: (e: React.MouseEvent, entry: FileEntry | null) => void;
+  onStartRename: (path: string) => void;
   onRenameCommit: (oldPath: string, newName: string) => void;
   onRenameCancel: () => void;
   onDropEntries: (sourcePaths: string[], destDir: string, copy: boolean) => void;
@@ -62,6 +63,7 @@ interface FilePaneProps {
   navDirection: NavDirection;
   navKey: number;
   folderSizes: Record<string, number>;
+  isTouchActive?: boolean;
 }
 
 function formatDisplayName(entry: FileEntry, showExtensions: boolean): string {
@@ -97,6 +99,7 @@ export const FilePane: React.FC<FilePaneProps> = ({
   onOpenEntry,
   onSortChange,
   onContextMenu,
+  onStartRename,
   onRenameCommit,
   onRenameCancel,
   onDropEntries,
@@ -106,14 +109,32 @@ export const FilePane: React.FC<FilePaneProps> = ({
   navDirection,
   navKey,
   folderSizes,
+  isTouchActive = false,
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const lastPointerTypeRef = useRef<string>('mouse');
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [anchorPath, setAnchorPath] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [dragOverFolder, setDragOverFolder] = useState<string | null>(null);
   const [gridCols, setGridCols] = useState(5);
   const renameInputRef = useRef<HTMLInputElement>(null);
+  const renameTimerRef = useRef<number | null>(null);
+
+  const cancelPendingRename = () => {
+    if (renameTimerRef.current !== null) {
+      window.clearTimeout(renameTimerRef.current);
+      renameTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => cancelPendingRename();
+  }, []);
+
+  useEffect(() => {
+    cancelPendingRename();
+  }, [renamingPath, navKey]);
 
   // Smooth non-remounting pulse when switching category filter pills (never unmounts virtualizer!)
   const [filterPulse, setFilterPulse] = useState(false);
@@ -141,16 +162,23 @@ export const FilePane: React.FC<FilePaneProps> = ({
   const marqueeMovedRef = useRef(false);
 
   const isListView = viewMode === 'details' || viewMode === 'compact';
-  const rowHeight = viewMode === 'compact' ? 28 : 34;
+  const rowHeight = isTouchActive
+    ? viewMode === 'compact'
+      ? 38
+      : 46
+    : viewMode === 'compact'
+    ? 28
+    : 34;
 
   const gridCardWidth =
     viewMode === 'xlarge' ? 210 : viewMode === 'large' ? 150 : 112;
   const gridRowHeight =
-    viewMode === 'xlarge' ? 210 : viewMode === 'large' ? 156 : 118;
+    (viewMode === 'xlarge' ? 210 : viewMode === 'large' ? 156 : 118) +
+    (isTouchActive ? 10 : 0);
   const gridThumbHeight =
     viewMode === 'xlarge' ? 148 : viewMode === 'large' ? 96 : 64;
   const gridIconSize =
-    viewMode === 'xlarge' ? 64 : viewMode === 'large' ? 44 : 32;
+    viewMode === 'xlarge' ? 84 : viewMode === 'large' ? 58 : 42;
 
   // Reset scroll to top on folder change
   useEffect(() => {
@@ -314,6 +342,23 @@ export const FilePane: React.FC<FilePaneProps> = ({
   const handleRowClick = (e: React.MouseEvent, entry: FileEntry) => {
     e.stopPropagation();
     onActivatePane();
+    cancelPendingRename();
+
+    const isTouchTap = isTouchActive || lastPointerTypeRef.current === 'touch';
+    if (isTouchTap && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      if (selectedPaths.size > 0) {
+        const next = new Set(selectedPaths);
+        if (next.has(entry.path)) next.delete(entry.path);
+        else next.add(entry.path);
+        setAnchorPath(entry.path);
+        onSelect(next, entry.path);
+      } else if (renamingPath !== entry.path) {
+        setAnchorPath(entry.path);
+        onSelect(new Set([entry.path]), entry.path);
+        onOpenEntry(entry);
+      }
+      return;
+    }
 
     if (e.ctrlKey || e.metaKey) {
       const next = new Set(selectedPaths);
@@ -340,7 +385,26 @@ export const FilePane: React.FC<FilePaneProps> = ({
     }
   };
 
+  const handleNameClick = (e: React.MouseEvent, entry: FileEntry) => {
+    if (isTouchActive || lastPointerTypeRef.current === 'touch') return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.detail > 1) {
+      cancelPendingRename();
+      return;
+    }
+    if (selectedPaths.size === 1 && selectedPaths.has(entry.path)) {
+      e.stopPropagation();
+      onActivatePane();
+      cancelPendingRename();
+      renameTimerRef.current = window.setTimeout(() => {
+        renameTimerRef.current = null;
+        onStartRename(entry.path);
+      }, 320);
+    }
+  };
+
   const handleDragStart = (e: React.DragEvent, entry: FileEntry) => {
+    cancelPendingRename();
     const dragPaths = selectedPaths.has(entry.path)
       ? Array.from(selectedPaths)
       : [entry.path];
@@ -428,8 +492,11 @@ export const FilePane: React.FC<FilePaneProps> = ({
       <div
         ref={scrollRef}
         className="file-scroll"
+        onPointerDown={(e) => {
+          lastPointerTypeRef.current = e.pointerType || 'mouse';
+        }}
         onMouseDown={(e) => {
-          if (e.button !== 0) return;
+          if (e.button !== 0 || isTouchActive || lastPointerTypeRef.current === 'touch') return;
           const target = e.target as HTMLElement;
           if (target.closest('.file-row, .grid-card, .group-header-row, input, button')) {
             return;
@@ -443,6 +510,7 @@ export const FilePane: React.FC<FilePaneProps> = ({
           setMarquee({ startX: sx, startY: sy, currX: sx, currY: sy });
         }}
         onClick={() => {
+          cancelPendingRename();
           if (!marqueeMovedRef.current) {
             onSelect(new Set());
           }
@@ -556,7 +624,8 @@ export const FilePane: React.FC<FilePaneProps> = ({
                         onClick={(e) => handleRowClick(e, entry)}
                         onDoubleClick={(e) => {
                           e.stopPropagation();
-                          onOpenEntry(entry);
+                          cancelPendingRename();
+                          if (!isRenaming) onOpenEntry(entry);
                         }}
                         onContextMenu={(e) => {
                           e.preventDefault();
@@ -592,7 +661,9 @@ export const FilePane: React.FC<FilePaneProps> = ({
                               className="rename-input"
                               value={renameDraft}
                               onChange={(e) => setRenameDraft(e.target.value)}
+                              onMouseDown={(e) => e.stopPropagation()}
                               onClick={(e) => e.stopPropagation()}
+                              onDoubleClick={(e) => e.stopPropagation()}
                               onBlur={() => onRenameCommit(entry.path, renameDraft)}
                               onKeyDown={(e) => {
                                 e.stopPropagation();
@@ -602,7 +673,13 @@ export const FilePane: React.FC<FilePaneProps> = ({
                             />
                           ) : (
                             <>
-                              <span className="entry-name" title={entry.name}>
+                              <span
+                                className={`entry-name ${
+                                  selected && selectedPaths.size === 1 ? 'renameable' : ''
+                                }`}
+                                title={entry.name}
+                                onClick={(e) => handleNameClick(e, entry)}
+                              >
                                 {formatDisplayName(entry, showExtensions)}
                               </span>
                               {tagColor && (
@@ -743,7 +820,8 @@ export const FilePane: React.FC<FilePaneProps> = ({
                             onClick={(e) => handleRowClick(e, entry)}
                             onDoubleClick={(e) => {
                               e.stopPropagation();
-                              onOpenEntry(entry);
+                              cancelPendingRename();
+                              if (!isRenaming) onOpenEntry(entry);
                             }}
                             onContextMenu={(e) => {
                               e.preventDefault();
@@ -817,7 +895,9 @@ export const FilePane: React.FC<FilePaneProps> = ({
                                 className="rename-input grid-rename"
                                 value={renameDraft}
                                 onChange={(e) => setRenameDraft(e.target.value)}
+                                onMouseDown={(e) => e.stopPropagation()}
                                 onClick={(e) => e.stopPropagation()}
+                                onDoubleClick={(e) => e.stopPropagation()}
                                 onBlur={() => onRenameCommit(entry.path, renameDraft)}
                                 onKeyDown={(e) => {
                                   e.stopPropagation();
@@ -826,7 +906,13 @@ export const FilePane: React.FC<FilePaneProps> = ({
                                 }}
                               />
                             ) : (
-                              <div className="grid-name" title={entry.name}>
+                              <div
+                                className={`grid-name ${
+                                  selected && selectedPaths.size === 1 ? 'renameable' : ''
+                                }`}
+                                title={entry.name}
+                                onClick={(e) => handleNameClick(e, entry)}
+                              >
                                 {formatDisplayName(entry, showExtensions)}
                               </div>
                             )}

@@ -507,6 +507,10 @@ pub fn resolve_icons_sync(requests: Vec<IconRequest>) -> HashMap<String, String>
 
         {
             let mut guard = cache().write().unwrap_or_else(|e| e.into_inner());
+            if guard.len() > 1500 {
+                // Keep shared extension icons ("ext:...") and evict per-file icons to bound RAM
+                guard.retain(|k, _| k.starts_with("ext:"));
+            }
             for (k, v) in newly_extracted {
                 guard.insert(k, v);
             }

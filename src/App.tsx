@@ -1,26 +1,43 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listen } from '@tauri-apps/api/event';
-import { Copy, Edit3, FolderArchive, Scissors, Trash2, X } from 'lucide-react';
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  Edit3,
+  FileOutput,
+  FolderArchive,
+  Loader2,
+  RotateCcw,
+  Scissors,
+  Smartphone,
+  Trash2,
+  X,
+} from 'lucide-react';
 import type {
-  BatchMoveItem,
-  ClipboardState,
   ContextMenuState,
   DriveInfo,
   FileCategory,
   FileEntry,
-  FileTagColor,
   GroupBy,
   NavDirection,
   QuickAccessItem,
   SortDir,
   SortField,
   TabState,
-  UserSettings,
   ViewMode,
-  WindowEffect,
 } from './types';
 import { api } from './api';
-import { getParentPath, sortEntries } from './utils/format';
+import { getParentPath, isConvertibleDocument, sortEntries } from './utils/format';
+import {
+  createTab,
+  isVirtualPath,
+  resolveFolderPrefs,
+  useWorkspaceSettings,
+} from './hooks/useWorkspaceSettings';
+import { usePhoneBridge } from './hooks/usePhoneBridge';
+import { useFileOperations } from './hooks/useFileOperations';
+import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { TitleBar } from './components/TitleBar';
 import { Sidebar } from './components/Sidebar';
 import { Toolbar } from './components/Toolbar';
@@ -28,89 +45,22 @@ import { CommandBar } from './components/CommandBar';
 import { CategoryBar } from './components/CategoryBar';
 import { FilePane } from './components/FilePane';
 import { SpecialViews } from './components/SpecialViews';
+import { RecycleBinView } from './components/RecycleBinView';
 import { PreviewPane } from './components/PreviewPane';
 import { QuickLookModal } from './components/QuickLookModal';
 import { TidyModal } from './components/TidyModal';
 import { BatchRenameModal } from './components/BatchRenameModal';
+import { ConvertModal } from './components/ConvertModal';
 import { CommandPalette } from './components/CommandPalette';
 import { ContextMenu } from './components/ContextMenu';
 import { StatusBar } from './components/StatusBar';
 import { SettingsPopover } from './components/SettingsPopover';
-
-const PINNED_STORAGE_KEY = 'velo.pinnedPaths.v1';
-const EFFECT_STORAGE_KEY = 'velo.windowEffect.v1';
-const TAGS_STORAGE_KEY = 'velo.fileTags.v1';
-const RECENT_STORAGE_KEY = 'velo.recentPaths.v1';
-const SETTINGS_STORAGE_KEY = 'velo.userSettings.v1';
-
-const DEFAULT_SETTINGS: UserSettings = {
-  uiStyle: 'folio',
-  glassOpacity: 0.15,
-  showExtensions: true,
-  doubleClickEmptyGoesBack: true,
-  showHoverActions: true,
-};
-
-function createTab(path: string): TabState {
-  return {
-    id: `tab-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    path,
-    history: [path],
-    historyIndex: 0,
-    navDirection: 'jump',
-    navVersion: 0,
-    filter: '',
-    categoryFilter: 'all',
-    recursiveSearch: false,
-    viewMode: 'details',
-    sortField: 'modified',
-    sortDir: 'desc',
-    groupBy: 'none',
-  };
-}
-
-function isVirtualPath(p: string): boolean {
-  return p.startsWith('velo://');
-}
+import { PhoneHomeView, PhonePairingModal } from './components/PhoneView';
+import { PhonePhotosView } from './components/PhonePhotosView';
 
 export const App: React.FC = () => {
   const [quickAccess, setQuickAccess] = useState<QuickAccessItem[]>([]);
   const [drives, setDrives] = useState<DriveInfo[]>([]);
-  const [pinnedPaths, setPinnedPaths] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(PINNED_STORAGE_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  });
-  const [windowEffect, setWindowEffect] = useState<WindowEffect>(() => {
-    return (localStorage.getItem(EFFECT_STORAGE_KEY) as WindowEffect) || 'acrylic';
-  });
-  const [fileTags, setFileTags] = useState<Record<string, FileTagColor>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(TAGS_STORAGE_KEY) || '{}');
-    } catch {
-      return {};
-    }
-  });
-  const [recentPaths, setRecentPaths] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(RECENT_STORAGE_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  });
-  const [userSettings, setUserSettings] = useState<UserSettings>(() => {
-    try {
-      return {
-        ...DEFAULT_SETTINGS,
-        ...JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}'),
-      };
-    } catch {
-      return DEFAULT_SETTINGS;
-    }
-  });
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [appReady, setAppReady] = useState(false);
 
   const [tabs, setTabs] = useState<TabState[]>(() => [createTab('')]);
@@ -133,10 +83,7 @@ export const App: React.FC = () => {
 
   // Instant in-memory directory cache for 0ms Back/Forward/revisit
   const dirCacheRef = useRef<Map<string, FileEntry[]>>(new Map());
-  const typeAheadRef = useRef<{ buffer: string; timer: number | null }>({
-    buffer: '',
-    timer: null,
-  });
+  const pendingFsRefreshRef = useRef(false);
 
   // Render-synced animation state: only bumps when the new folder's entries are actually ready (ZERO 1st-visit flicker!)
   const [primaryAnim, setPrimaryAnim] = useState<{ dir: NavDirection; key: number }>({
@@ -156,29 +103,86 @@ export const App: React.FC = () => {
     secondary: 0,
   });
 
-  const [folderSizes, setFolderSizes] = useState<Record<string, number>>({});
   const [batchRenameOpen, setBatchRenameOpen] = useState(false);
-  const [undoStack, setUndoStack] = useState<BatchMoveItem[][]>([]);
+  const [convertOpen, setConvertOpen] = useState(false);
+  const [recycleRefreshKey, setRecycleRefreshKey] = useState(0);
+  const [recycleStats, setRecycleStats] = useState({
+    total: 0,
+    visible: 0,
+    selected: 0,
+    selectedSize: 0,
+  });
 
   const [searching, setSearching] = useState(false);
-  const [clipboard, setClipboard] = useState<ClipboardState | null>(null);
-  const [renamingPath, setRenamingPath] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [quickLookEntry, setQuickLookEntry] = useState<FileEntry | null>(null);
   const [tidyOpen, setTidyOpen] = useState(false);
-  const [lastTidyUndo, setLastTidyUndo] = useState<BatchMoveItem[] | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    msg: string;
+    kind: 'info' | 'loading' | 'error';
+    actionLabel?: string;
+    onAction?: () => void;
+    seq: number;
+  } | null>(null);
   const [pathInputTrigger, setPathInputTrigger] = useState(0);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
-  }, []);
+  const showToast = useCallback(
+    (
+      msg: string,
+      opts?: { actionLabel?: string; onAction?: () => void; durationMs?: number }
+    ) => {
+      const lower = msg.toLowerCase();
+      const isLoading = msg.endsWith('...') || msg.endsWith('…');
+      const isError =
+        lower.startsWith('error') ||
+        lower.includes('failed') ||
+        lower.includes('cannot ') ||
+        lower.includes('unreachable');
+      const kind: 'info' | 'loading' | 'error' = isLoading
+        ? 'loading'
+        : isError
+        ? 'error'
+        : 'info';
+      setToast({
+        msg,
+        kind,
+        actionLabel: opts?.actionLabel,
+        onAction: opts?.onAction,
+        seq: Date.now(),
+      });
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      const dur = opts?.durationMs ?? (opts?.actionLabel ? 4600 : isLoading ? 8000 : 2800);
+      toastTimerRef.current = window.setTimeout(() => setToast(null), dur);
+    },
+    []
+  );
+
+  const {
+    folderPrefsRef,
+    saveFolderPref,
+    pinnedPaths,
+    windowEffect,
+    fileTags,
+    recentPaths,
+    recordRecentPath,
+    userSettings,
+    settingsOpen,
+    setSettingsOpen,
+    isTouchActive,
+    handlePinToggle,
+    handlePinAdd,
+    handleMovePin,
+    handleSetTag,
+    handleSelectEffect,
+    handleUpdateSettings,
+    handleToggleUiStyle,
+    handleToggleTouchMode,
+    handleCycleEffect,
+  } = useWorkspaceSettings(showToast);
 
   const primaryTab = useMemo(
     () => tabs.find((t) => t.id === activeTabId) || tabs[0],
@@ -365,25 +369,43 @@ export const App: React.FC = () => {
 
   // Track recent real folders
   useEffect(() => {
-    if (!currentTab.path || isVirtualPath(currentTab.path)) return;
-    setRecentPaths((prev) => {
-      const lower = currentTab.path.toLowerCase();
-      const filtered = prev.filter((p) => p.toLowerCase() !== lower);
-      const next = [currentTab.path, ...filtered].slice(0, 8);
-      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next));
-      return next;
-    });
-  }, [currentTab.path]);
+    recordRecentPath(currentTab.path);
+  }, [currentTab.path, recordRecentPath]);
 
-  // Watch active folder for live filesystem updates
+  // Watch active folder for live filesystem updates (stop watching on virtual/phone paths)
   useEffect(() => {
-    if (currentTab.path && !isVirtualPath(currentTab.path)) {
+    if (
+      currentTab.path &&
+      !isVirtualPath(currentTab.path) &&
+      !currentTab.path.startsWith('phone://')
+    ) {
       api.watchDirectory(currentTab.path).catch(() => {});
+    } else {
+      api.watchDirectory('').catch(() => {});
     }
   }, [currentTab.path]);
 
+  const latestPaneStateRef = useRef({
+    primaryTab,
+    secondaryTab,
+    splitPane,
+    showHidden,
+    loadPane,
+  });
+  latestPaneStateRef.current = {
+    primaryTab,
+    secondaryTab,
+    splitPane,
+    showHidden,
+    loadPane,
+  };
+
   useEffect(() => {
     const unlisten = listen<string>('fs-changed', (event) => {
+      if (document.hidden) {
+        pendingFsRefreshRef.current = true;
+        return;
+      }
       const changedPath = event.payload;
       if (changedPath === primaryTab.path && !primaryTab.recursiveSearch) {
         loadPane('primary', primaryTab, showHidden);
@@ -397,10 +419,50 @@ export const App: React.FC = () => {
     };
   }, [primaryTab, secondaryTab, splitPane, showHidden, loadPane]);
 
+  const handleForegroundResume = useCallback(() => {
+    if (!pendingFsRefreshRef.current) return;
+    pendingFsRefreshRef.current = false;
+    const {
+      primaryTab: pTab,
+      secondaryTab: sTab,
+      splitPane: isSplit,
+      showHidden: sHidden,
+      loadPane: reload,
+    } = latestPaneStateRef.current;
+    if (
+      pTab.path &&
+      !isVirtualPath(pTab.path) &&
+      !pTab.path.startsWith('phone://') &&
+      !pTab.recursiveSearch
+    ) {
+      reload('primary', pTab, sHidden);
+    }
+    if (
+      isSplit &&
+      sTab.path &&
+      !isVirtualPath(sTab.path) &&
+      !sTab.path.startsWith('phone://') &&
+      !sTab.recursiveSearch
+    ) {
+      reload('secondary', sTab, sHidden);
+    }
+  }, []);
+
+  const {
+    phoneStatus,
+    setPhoneStatus,
+    phonePairingOpen,
+    setPhonePairingOpen,
+    receivedTransfer,
+    setReceivedTransfer,
+  } = usePhoneBridge(showToast, handleForegroundResume);
+
   const refreshActive = useCallback(() => {
     loadPane('primary', primaryTab, showHidden);
     if (splitPane) loadPane('secondary', secondaryTab, showHidden);
+    setRecycleRefreshKey((k) => k + 1);
     api.getDrives().then(setDrives).catch(() => {});
+    api.getPhoneStatus(true).then(setPhoneStatus).catch(() => {});
   }, [primaryTab, secondaryTab, splitPane, showHidden, loadPane]);
 
   const navigateTo = useCallback(
@@ -409,6 +471,7 @@ export const App: React.FC = () => {
       pane: 'primary' | 'secondary' = activePane,
       direction: NavDirection = 'jump'
     ) => {
+      const prefs = resolveFolderPrefs(destPath, folderPrefsRef.current);
       updateTab(pane, (t) => {
         if (t.path.toLowerCase() === destPath.toLowerCase()) return t;
         const sliced = t.history.slice(0, t.historyIndex + 1);
@@ -423,11 +486,14 @@ export const App: React.FC = () => {
           filter: '',
           categoryFilter: 'all',
           recursiveSearch: false,
+          viewMode: prefs.viewMode,
+          sortField: prefs.sortField,
+          sortDir: prefs.sortDir,
+          groupBy: prefs.groupBy,
         };
       });
       if (pane === 'primary') setPrimarySelected(new Set());
       else setSecondarySelected(new Set());
-      setRenamingPath(null);
     },
     [activePane, updateTab]
   );
@@ -437,15 +503,21 @@ export const App: React.FC = () => {
       updateTab(pane, (t) => {
         if (t.historyIndex <= 0) return t;
         const nextIdx = t.historyIndex - 1;
+        const targetPath = t.history[nextIdx];
+        const prefs = resolveFolderPrefs(targetPath, folderPrefsRef.current);
         return {
           ...t,
-          path: t.history[nextIdx],
+          path: targetPath,
           historyIndex: nextIdx,
           navDirection: 'out',
           navVersion: t.navVersion + 1,
           filter: '',
           categoryFilter: 'all',
           recursiveSearch: false,
+          viewMode: prefs.viewMode,
+          sortField: prefs.sortField,
+          sortDir: prefs.sortDir,
+          groupBy: prefs.groupBy,
         };
       });
       if (pane === 'primary') setPrimarySelected(new Set());
@@ -459,15 +531,21 @@ export const App: React.FC = () => {
       updateTab(pane, (t) => {
         if (t.historyIndex >= t.history.length - 1) return t;
         const nextIdx = t.historyIndex + 1;
+        const targetPath = t.history[nextIdx];
+        const prefs = resolveFolderPrefs(targetPath, folderPrefsRef.current);
         return {
           ...t,
-          path: t.history[nextIdx],
+          path: targetPath,
           historyIndex: nextIdx,
           navDirection: 'in',
           navVersion: t.navVersion + 1,
           filter: '',
           categoryFilter: 'all',
           recursiveSearch: false,
+          viewMode: prefs.viewMode,
+          sortField: prefs.sortField,
+          sortDir: prefs.sortDir,
+          groupBy: prefs.groupBy,
         };
       });
       if (pane === 'primary') setPrimarySelected(new Set());
@@ -502,7 +580,7 @@ export const App: React.FC = () => {
   const filterAndSort = useCallback(
     (entries: FileEntry[], tab: TabState) => {
       let list = entries;
-      if (userSettings.uiStyle !== 'classic-explorer' && tab.categoryFilter !== 'all') {
+      if (tab.categoryFilter !== 'all') {
         list = list.filter((e) => e.category === tab.categoryFilter);
       }
       if (!tab.recursiveSearch && tab.filter.trim()) {
@@ -511,7 +589,7 @@ export const App: React.FC = () => {
       }
       return sortEntries(list, tab.sortField, tab.sortDir);
     },
-    [userSettings.uiStyle]
+    []
   );
 
   const visiblePrimary = useMemo(
@@ -533,346 +611,68 @@ export const App: React.FC = () => {
     return activeVisible.filter((e) => activeSelected.has(e.path));
   }, [activeVisible, activeSelected]);
 
+  const convertibleSelectedEntries = useMemo(() => {
+    return selectedEntryObjects.filter((e) => !e.isDir && isConvertibleDocument(e.extension));
+  }, [selectedEntryObjects]);
+
   const primarySelectedEntry = selectedEntryObjects[0] || null;
   const selectedTotalSize = useMemo(
     () => selectedEntryObjects.reduce((acc, e) => acc + (e.isDir ? 0 : e.size), 0),
     [selectedEntryObjects]
   );
 
+  const {
+    folderSizes,
+    clipboard,
+    renamingPath,
+    setRenamingPath,
+    lastTidyUndo,
+    handleOpenEntry,
+    handleCreateFolder,
+    handleCreateTextFile,
+    handleRenameCommit,
+    handleBatchRenameApply,
+    handleDuplicate,
+    handleCompressZip,
+    handleCalcFolderSize,
+    handleUndo,
+    handleCopy,
+    handleCut,
+    handlePaste,
+    handleDelete,
+    handleDropFilesToTrash,
+    handleConvertComplete,
+    handleDropEntries,
+    handleExecuteTidy,
+    handleUndoTidy,
+    handleExtractZip,
+    handleInvertSelection,
+    handleProperties,
+  } = useFileOperations({
+    currentTab,
+    activePane,
+    showHidden,
+    activeVisible,
+    activeSelected,
+    selectedEntryObjects,
+    setActiveSelected,
+    loadPane,
+    refreshActive,
+    navigateTo,
+    showToast,
+  });
+
   const cutPathsSet = useMemo(
     () => new Set(clipboard?.mode === 'cut' ? clipboard.paths : []),
     [clipboard]
   );
 
-  // Actions
-  const handleOpenEntry = useCallback(
-    (entry: FileEntry, pane: 'primary' | 'secondary' = activePane) => {
-      if (entry.isDir) {
-        navigateTo(entry.path, pane, 'in');
-      } else {
-        api.openFile(entry.path).catch((e) => showToast(String(e)));
-      }
+  const handleRecycleCountChange = useCallback(
+    (total: number, visible: number, selected: number, selectedSize: number) => {
+      setRecycleStats({ total, visible, selected, selectedSize });
     },
-    [activePane, navigateTo, showToast]
+    []
   );
-
-  const handleCreateFolder = useCallback(async () => {
-    if (isVirtualPath(currentTab.path)) return;
-    try {
-      const created = await api.createFolder(currentTab.path, 'New folder');
-      await loadPane(activePane, currentTab, showHidden);
-      setActiveSelected(new Set([created]));
-      setRenamingPath(created);
-    } catch (e) {
-      showToast(String(e));
-    }
-  }, [currentTab, activePane, showHidden, loadPane, setActiveSelected, showToast]);
-
-  const handleCreateTextFile = useCallback(async () => {
-    if (isVirtualPath(currentTab.path)) return;
-    try {
-      const created = await api.createFile(currentTab.path, 'New Text Document.txt');
-      await loadPane(activePane, currentTab, showHidden);
-      setActiveSelected(new Set([created]));
-      setRenamingPath(created);
-    } catch (e) {
-      showToast(String(e));
-    }
-  }, [currentTab, activePane, showHidden, loadPane, setActiveSelected, showToast]);
-
-  const handleRenameCommit = useCallback(
-    async (oldPath: string, newName: string) => {
-      setRenamingPath(null);
-      if (!newName.trim()) return;
-      try {
-        const renamed = await api.renameEntry(oldPath, newName.trim());
-        if (renamed !== oldPath) {
-          setUndoStack((prev) => [...prev.slice(-19), [{ from: renamed, to: oldPath }]]);
-        }
-        refreshActive();
-        setActiveSelected(new Set([renamed]));
-      } catch (e) {
-        showToast(String(e));
-      }
-    },
-    [refreshActive, setActiveSelected, showToast]
-  );
-
-  const handleBatchRenameApply = useCallback(
-    async (renames: { oldPath: string; newName: string }[]) => {
-      const undoItems: BatchMoveItem[] = [];
-      for (const r of renames) {
-        try {
-          const renamed = await api.renameEntry(r.oldPath, r.newName);
-          if (renamed !== r.oldPath) {
-            undoItems.push({ from: renamed, to: r.oldPath });
-          }
-        } catch (e) {
-          showToast(String(e));
-        }
-      }
-      if (undoItems.length > 0) {
-        setUndoStack((prev) => [...prev.slice(-19), undoItems]);
-        showToast(`Renamed ${undoItems.length} items (Ctrl+Z to undo)`);
-      }
-      refreshActive();
-    },
-    [refreshActive, showToast]
-  );
-
-  const handleDuplicate = useCallback(async () => {
-    if (activeSelected.size === 0 || isVirtualPath(currentTab.path)) return;
-    try {
-      const created = await api.copyEntries(Array.from(activeSelected), currentTab.path);
-      refreshActive();
-      setActiveSelected(new Set(created));
-      showToast(`Duplicated ${created.length} item${created.length === 1 ? '' : 's'}`);
-    } catch (e) {
-      showToast(String(e));
-    }
-  }, [activeSelected, currentTab.path, refreshActive, setActiveSelected, showToast]);
-
-  const handleCompressZip = useCallback(async () => {
-    if (activeSelected.size === 0 || isVirtualPath(currentTab.path)) return;
-    const paths = Array.from(activeSelected);
-    const first = selectedEntryObjects[0];
-    const base =
-      paths.length === 1 && first
-        ? first.name.replace(/\.[^/.]+$/, '')
-        : 'Archive';
-    try {
-      showToast('Compressing to ZIP...');
-      const created = await api.compressToZip(paths, currentTab.path, base);
-      refreshActive();
-      setActiveSelected(new Set([created]));
-      showToast(`Created ${created.split(/[\\/]/).pop()}`);
-    } catch (e) {
-      showToast(String(e));
-    }
-  }, [activeSelected, currentTab.path, selectedEntryObjects, refreshActive, setActiveSelected, showToast]);
-
-  const handleCalcFolderSize = useCallback(
-    async (entry: FileEntry) => {
-      if (!entry.isDir) return;
-      showToast(`Calculating size of ${entry.name}...`);
-      try {
-        const size = await api.calculateFolderSize(entry.path);
-        setFolderSizes((prev) => ({ ...prev, [entry.path]: size }));
-      } catch (e) {
-        showToast(String(e));
-      }
-    },
-    [showToast]
-  );
-
-  const handleUndo = useCallback(async () => {
-    if (undoStack.length === 0) return;
-    const last = undoStack[undoStack.length - 1];
-    try {
-      await api.batchMove(last);
-      setUndoStack((prev) => prev.slice(0, -1));
-      refreshActive();
-      showToast(`Undid last action (${last.length} item${last.length === 1 ? '' : 's'})`);
-    } catch (e) {
-      showToast(String(e));
-    }
-  }, [undoStack, refreshActive, showToast]);
-
-  const handleCopy = useCallback(() => {
-    if (activeSelected.size === 0) return;
-    const paths = Array.from(activeSelected);
-    setClipboard({ mode: 'copy', paths });
-    showToast(`Copied ${paths.length} item${paths.length === 1 ? '' : 's'}`);
-  }, [activeSelected, showToast]);
-
-  const handleCut = useCallback(() => {
-    if (activeSelected.size === 0) return;
-    const paths = Array.from(activeSelected);
-    setClipboard({ mode: 'cut', paths });
-    showToast(`Cut ${paths.length} item${paths.length === 1 ? '' : 's'}`);
-  }, [activeSelected, showToast]);
-
-  const handlePaste = useCallback(async () => {
-    if (!clipboard || clipboard.paths.length === 0 || isVirtualPath(currentTab.path)) return;
-    try {
-      if (clipboard.mode === 'copy') {
-        await api.copyEntries(clipboard.paths, currentTab.path);
-        showToast(`Pasted ${clipboard.paths.length} item(s)`);
-      } else {
-        await api.moveEntries(clipboard.paths, currentTab.path);
-        setClipboard(null);
-        showToast(`Moved ${clipboard.paths.length} item(s)`);
-      }
-      refreshActive();
-    } catch (e) {
-      showToast(String(e));
-    }
-  }, [clipboard, currentTab.path, refreshActive, showToast]);
-
-  const handleDelete = useCallback(
-    async (permanent: boolean) => {
-      if (activeSelected.size === 0) return;
-      const paths = Array.from(activeSelected);
-      if (permanent) {
-        const ok = window.confirm(
-          `Permanently delete ${paths.length} item${paths.length === 1 ? '' : 's'}? This cannot be undone.`
-        );
-        if (!ok) return;
-      }
-      try {
-        await api.deleteEntries(paths, permanent);
-        setActiveSelected(new Set());
-        refreshActive();
-        showToast(
-          permanent
-            ? `Permanently deleted ${paths.length} item(s)`
-            : `Moved ${paths.length} item(s) to Recycle Bin`
-        );
-      } catch (e) {
-        showToast(String(e));
-      }
-    },
-    [activeSelected, setActiveSelected, refreshActive, showToast]
-  );
-
-  const handleDropEntries = useCallback(
-    async (sourcePaths: string[], destDir: string, copy = false) => {
-      if (isVirtualPath(destDir)) return;
-      try {
-        if (copy) {
-          await api.copyEntries(sourcePaths, destDir);
-          showToast(`Copied ${sourcePaths.length} item(s)`);
-        } else {
-          await api.moveEntries(sourcePaths, destDir);
-          showToast(`Moved ${sourcePaths.length} item(s)`);
-        }
-        refreshActive();
-      } catch (e) {
-        showToast(String(e));
-      }
-    },
-    [refreshActive, showToast]
-  );
-
-  const handlePinToggle = useCallback(
-    (p: string) => {
-      if (!p || isVirtualPath(p)) return;
-      setPinnedPaths((prev) => {
-        const exists = prev.some((x) => x.toLowerCase() === p.toLowerCase());
-        const next = exists
-          ? prev.filter((x) => x.toLowerCase() !== p.toLowerCase())
-          : [...prev, p];
-        localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(next));
-        showToast(exists ? 'Unpinned from sidebar' : 'Pinned to sidebar');
-        return next;
-      });
-    },
-    [showToast]
-  );
-
-  const handlePinAdd = useCallback(
-    (p: string) => {
-      if (!p || isVirtualPath(p)) return;
-      setPinnedPaths((prev) => {
-        if (prev.some((x) => x.toLowerCase() === p.toLowerCase())) return prev;
-        const next = [...prev, p];
-        localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(next));
-        showToast('Pinned folder to sidebar');
-        return next;
-      });
-    },
-    [showToast]
-  );
-
-  const handleMovePin = useCallback((p: string, delta: -1 | 1) => {
-    setPinnedPaths((prev) => {
-      const idx = prev.findIndex((x) => x.toLowerCase() === p.toLowerCase());
-      const target = idx + delta;
-      if (idx < 0 || target < 0 || target >= prev.length) return prev;
-      const next = [...prev];
-      const [item] = next.splice(idx, 1);
-      next.splice(target, 0, item);
-      localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(next));
-      return next;
-    });
-  }, []);
-
-  const handleSetTag = useCallback(
-    (paths: string[], color: FileTagColor | null) => {
-      if (paths.length === 0) return;
-      setFileTags((prev) => {
-        const next = { ...prev };
-        for (const p of paths) {
-          const key = p.toLowerCase();
-          if (color) next[key] = color;
-          else delete next[key];
-        }
-        localStorage.setItem(TAGS_STORAGE_KEY, JSON.stringify(next));
-        return next;
-      });
-      showToast(color ? `Tagged ${paths.length} item${paths.length === 1 ? '' : 's'}` : 'Cleared tag');
-    },
-    [showToast]
-  );
-
-  const handleSelectEffect = useCallback((next: WindowEffect) => {
-    setWindowEffect(next);
-    localStorage.setItem(EFFECT_STORAGE_KEY, next);
-    api.setWindowEffect(next).catch(() => {});
-  }, []);
-
-  const resetClassicIncompatibleTabFilters = useCallback(() => {
-    setTabs((prev) =>
-      prev.map((t) =>
-        t.categoryFilter !== 'all' || t.recursiveSearch
-          ? { ...t, categoryFilter: 'all', recursiveSearch: false }
-          : t
-      )
-    );
-    setSecondaryTab((prev) =>
-      prev.categoryFilter !== 'all' || prev.recursiveSearch
-        ? { ...prev, categoryFilter: 'all', recursiveSearch: false }
-        : prev
-    );
-  }, []);
-
-  const handleUpdateSettings = useCallback(
-    (patch: Partial<UserSettings>) => {
-      if (patch.uiStyle === 'classic-explorer') {
-        resetClassicIncompatibleTabFilters();
-      }
-      setUserSettings((prev) => {
-        const next = { ...prev, ...patch };
-        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
-        return next;
-      });
-    },
-    [resetClassicIncompatibleTabFilters]
-  );
-
-  const handleToggleUiStyle = useCallback(() => {
-    setUserSettings((prev) => {
-      const nextStyle: UserSettings['uiStyle'] =
-        prev.uiStyle === 'classic-explorer' ? 'folio' : 'classic-explorer';
-      if (nextStyle === 'classic-explorer') {
-        resetClassicIncompatibleTabFilters();
-      }
-      const next: UserSettings = { ...prev, uiStyle: nextStyle };
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
-      showToast(
-        nextStyle === 'classic-explorer'
-          ? 'Switched to Original Windows 11 Explorer UI'
-          : 'Switched to Folio Modern UI'
-      );
-      return next;
-    });
-  }, [showToast, resetClassicIncompatibleTabFilters]);
-
-  const handleCycleEffect = useCallback(() => {
-    const order: WindowEffect[] = ['acrylic', 'mica', 'tabbed', 'solid'];
-    const next = order[(order.indexOf(windowEffect) + 1) % order.length];
-    handleSelectEffect(next);
-  }, [windowEffect, handleSelectEffect]);
 
   const handleNewTab = useCallback(() => {
     const nt = createTab(primaryTab.path);
@@ -899,67 +699,18 @@ export const App: React.FC = () => {
 
   const handleSortChange = useCallback(
     (pane: 'primary' | 'secondary', field: SortField) => {
-      updateTab(pane, (t) => ({
-        ...t,
-        sortField: field,
-        sortDir: t.sortField === field ? (t.sortDir === 'asc' ? 'desc' : 'asc') : 'asc',
-      }));
+      updateTab(pane, (t) => {
+        const nextDir: SortDir =
+          t.sortField === field ? (t.sortDir === 'asc' ? 'desc' : 'asc') : 'asc';
+        saveFolderPref(t.path, { sortField: field, sortDir: nextDir });
+        return {
+          ...t,
+          sortField: field,
+          sortDir: nextDir,
+        };
+      });
     },
-    [updateTab]
-  );
-
-  const handleExecuteTidy = useCallback(
-    async (moves: BatchMoveItem[]) => {
-      try {
-        const undoMap = await api.batchMove(moves);
-        setLastTidyUndo(undoMap);
-        refreshActive();
-        showToast(`Organized ${undoMap.length} files cleanly`);
-      } catch (e) {
-        showToast(String(e));
-      }
-    },
-    [refreshActive, showToast]
-  );
-
-  const handleUndoTidy = useCallback(async () => {
-    if (!lastTidyUndo || lastTidyUndo.length === 0) return;
-    try {
-      await api.batchMove(lastTidyUndo);
-      setLastTidyUndo(null);
-      refreshActive();
-      showToast('Restored files to their original locations');
-    } catch (e) {
-      showToast(String(e));
-    }
-  }, [lastTidyUndo, refreshActive, showToast]);
-
-  const handleExtractZip = useCallback(
-    async (entry: FileEntry) => {
-      try {
-        await api.extractZip(entry.path);
-        refreshActive();
-        showToast(`Extracted ${entry.name}`);
-      } catch (e) {
-        showToast(String(e));
-      }
-    },
-    [refreshActive, showToast]
-  );
-
-  const handleInvertSelection = useCallback(() => {
-    const next = new Set<string>();
-    for (const e of activeVisible) {
-      if (!activeSelected.has(e.path)) next.add(e.path);
-    }
-    setActiveSelected(next);
-  }, [activeVisible, activeSelected, setActiveSelected]);
-
-  const handleProperties = useCallback(
-    (path: string) => {
-      api.showNativeProperties(path).catch((e) => showToast(String(e)));
-    },
-    [showToast]
+    [updateTab, saveFolderPref]
   );
 
   const stepQuickLook = useCallback(
@@ -975,241 +726,22 @@ export const App: React.FC = () => {
     [quickLookEntry, activeVisible, setActiveSelected]
   );
 
-  // Global keyboard shortcuts + Explorer type-ahead jump
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const isInput =
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable);
-
-      if (quickLookEntry) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          if (isInput && target) {
-            target.blur();
-          } else {
-            setQuickLookEntry(null);
-          }
-          return;
-        }
-        if (isInput) return;
-        if (e.key === ' ') {
-          e.preventDefault();
-          setQuickLookEntry(null);
-        } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-          e.preventDefault();
-          stepQuickLook(1);
-        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          stepQuickLook(-1);
-        } else if (e.key === 'Enter') {
-          e.preventDefault();
-          handleOpenEntry(quickLookEntry);
-          setQuickLookEntry(null);
-        }
-        return;
-      }
-
-      if (e.ctrlKey && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((p) => !p);
-        return;
-      }
-      if (e.ctrlKey && e.key.toLowerCase() === 'l') {
-        e.preventDefault();
-        setPathInputTrigger((n) => n + 1);
-        return;
-      }
-      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        updateTab(activePane, (t) => ({ ...t, recursiveSearch: true }));
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
-        return;
-      }
-      if (e.ctrlKey && e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
-        return;
-      }
-      if (e.ctrlKey && e.key.toLowerCase() === 't') {
-        e.preventDefault();
-        handleNewTab();
-        return;
-      }
-      if (e.ctrlKey && e.key.toLowerCase() === 'w') {
-        e.preventDefault();
-        handleCloseTab(activeTabId);
-        return;
-      }
-      if (e.ctrlKey && e.key === '\\') {
-        e.preventDefault();
-        setSplitPane((s) => !s);
-        return;
-      }
-      if (e.altKey && e.key.toLowerCase() === 'p') {
-        e.preventDefault();
-        setPreviewPane((p) => !p);
-        return;
-      }
-      if (e.altKey && e.key === 'Enter' && primarySelectedEntry) {
-        e.preventDefault();
-        handleProperties(primarySelectedEntry.path);
-        return;
-      }
-      if (e.ctrlKey && e.key.toLowerCase() === 'h') {
-        e.preventDefault();
-        setShowHidden((h) => !h);
-        return;
-      }
-      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'n') {
-        e.preventDefault();
-        handleCreateFolder();
-        return;
-      }
-      if (e.altKey && e.key === 'ArrowLeft') {
-        e.preventDefault();
-        goBack();
-        return;
-      }
-      if (e.altKey && e.key === 'ArrowRight') {
-        e.preventDefault();
-        goForward();
-        return;
-      }
-      if (e.altKey && e.key === 'ArrowUp') {
-        e.preventDefault();
-        goUp();
-        return;
-      }
-      if (e.key === 'F5') {
-        e.preventDefault();
-        refreshActive();
-        return;
-      }
-
-      if (isInput || paletteOpen || tidyOpen) return;
-
-      if (e.key === ' ') {
-        if (primarySelectedEntry) {
-          e.preventDefault();
-          setQuickLookEntry(primarySelectedEntry);
-        }
-        return;
-      }
-
-      if (e.key === 'Enter' && primarySelectedEntry) {
-        e.preventDefault();
-        handleOpenEntry(primarySelectedEntry);
-        return;
-      }
-
-      if (e.key === 'Backspace') {
-        e.preventDefault();
-        goBack();
-        return;
-      }
-
-      if (e.key === 'F2') {
-        if (activeSelected.size > 1) {
-          e.preventDefault();
-          setBatchRenameOpen(true);
-        } else if (primarySelectedEntry) {
-          e.preventDefault();
-          setRenamingPath(primarySelectedEntry.path);
-        }
-        return;
-      }
-
-      if (e.ctrlKey && e.key.toLowerCase() === 'd') {
-        e.preventDefault();
-        handleDuplicate();
-        return;
-      }
-
-      if (e.ctrlKey && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        handleUndo();
-        return;
-      }
-
-      if (e.key === 'Delete') {
-        e.preventDefault();
-        handleDelete(e.shiftKey);
-        return;
-      }
-
-      if (e.ctrlKey && e.key.toLowerCase() === 'a') {
-        e.preventDefault();
-        setActiveSelected(new Set(activeVisible.map((x) => x.path)));
-        return;
-      }
-
-      if (e.ctrlKey && e.key.toLowerCase() === 'c') {
-        e.preventDefault();
-        handleCopy();
-        return;
-      }
-
-      if (e.ctrlKey && e.key.toLowerCase() === 'x') {
-        e.preventDefault();
-        handleCut();
-        return;
-      }
-
-      if (e.ctrlKey && e.key.toLowerCase() === 'v') {
-        e.preventDefault();
-        handlePaste();
-        return;
-      }
-
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        if (activeVisible.length === 0) return;
-        e.preventDefault();
-        const delta = e.key === 'ArrowDown' ? 1 : -1;
-        const currIdx = primarySelectedEntry
-          ? activeVisible.findIndex((x) => x.path === primarySelectedEntry.path)
-          : -1;
-        const nextIdx =
-          currIdx === -1
-            ? delta > 0
-              ? 0
-              : activeVisible.length - 1
-            : Math.max(0, Math.min(activeVisible.length - 1, currIdx + delta));
-        setActiveSelected(new Set([activeVisible[nextIdx].path]));
-        return;
-      }
-
-      // Windows Explorer type-ahead jump when typing plain characters
-      if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        const ta = typeAheadRef.current;
-        if (ta.timer) window.clearTimeout(ta.timer);
-        ta.buffer = (ta.buffer + e.key).toLowerCase();
-        ta.timer = window.setTimeout(() => {
-          ta.buffer = '';
-        }, 700);
-        const match = activeVisible.find((x) => x.name.toLowerCase().startsWith(ta.buffer));
-        if (match) {
-          setActiveSelected(new Set([match.path]));
-        }
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
+  useGlobalShortcuts({
     quickLookEntry,
+    setQuickLookEntry,
     stepQuickLook,
     handleOpenEntry,
     activePane,
     updateTab,
+    searchInputRef,
+    setPaletteOpen,
+    setPathInputTrigger,
     handleNewTab,
     handleCloseTab,
     activeTabId,
+    setSplitPane,
+    setPreviewPane,
+    setShowHidden,
     handleCreateFolder,
     goBack,
     goForward,
@@ -1217,33 +749,21 @@ export const App: React.FC = () => {
     refreshActive,
     paletteOpen,
     tidyOpen,
+    convertOpen,
     primarySelectedEntry,
     activeSelected,
-    handleDelete,
+    setActiveSelected,
+    setBatchRenameOpen,
+    setRenamingPath,
     handleProperties,
     handleDuplicate,
     handleUndo,
+    handleDelete,
     activeVisible,
-    setActiveSelected,
     handleCopy,
     handleCut,
     handlePaste,
-  ]);
-
-  // Native mouse side-buttons (Back / Forward)
-  useEffect(() => {
-    const onMouseUp = (e: MouseEvent) => {
-      if (e.button === 3) {
-        e.preventDefault();
-        goBack();
-      } else if (e.button === 4) {
-        e.preventDefault();
-        goForward();
-      }
-    };
-    window.addEventListener('mouseup', onMouseUp);
-    return () => window.removeEventListener('mouseup', onMouseUp);
-  }, [goBack, goForward]);
+  });
 
   const ctxTargetPath = contextMenu?.entry?.path || currentTab.path;
   const ctxIsPinned = pinnedPaths.some((p) => p.toLowerCase() === ctxTargetPath.toLowerCase());
@@ -1259,6 +779,14 @@ export const App: React.FC = () => {
     if (!quickLookEntry) return -1;
     return activeVisible.findIndex((e) => e.path === quickLookEntry.path);
   }, [quickLookEntry, activeVisible]);
+  const quickLookPrevEntry = useMemo(() => {
+    if (quickLookIndex < 0 || activeVisible.length <= 1) return null;
+    return activeVisible[(quickLookIndex - 1 + activeVisible.length) % activeVisible.length];
+  }, [quickLookIndex, activeVisible]);
+  const quickLookNextEntry = useMemo(() => {
+    if (quickLookIndex < 0 || activeVisible.length <= 1) return null;
+    return activeVisible[(quickLookIndex + 1) % activeVisible.length];
+  }, [quickLookIndex, activeVisible]);
   const primaryFilterKey = primaryTab.categoryFilter;
   const secondaryFilterKey = secondaryTab.categoryFilter;
 
@@ -1311,6 +839,72 @@ export const App: React.FC = () => {
         />
       );
     }
+    if (primaryTab.path === 'velo://recycle-bin') {
+      return (
+        <RecycleBinView
+          filter={primaryTab.filter}
+          navDirection={primaryAnim.dir}
+          navKey={primaryAnim.key}
+          refreshTrigger={recycleRefreshKey}
+          onToast={showToast}
+          onCountChange={handleRecycleCountChange}
+        />
+      );
+    }
+    if (primaryTab.path === 'phone://home') {
+      return (
+        <PhoneHomeView
+          status={phoneStatus}
+          navDirection={primaryAnim.dir}
+          navKey={primaryAnim.key}
+          onNavigate={(p, dir) => navigateTo(p, 'primary', dir || 'in')}
+          onQuickLook={setQuickLookEntry}
+          onOpenExternal={(e) => handleOpenEntry(e, 'primary')}
+          onOpenPairingModal={() => setPhonePairingOpen(true)}
+          onStatusChange={setPhoneStatus}
+          onToast={showToast}
+        />
+      );
+    }
+    if (primaryTab.path === 'phone://photos') {
+      return (
+        <PhonePhotosView
+          entries={visiblePrimary}
+          loading={primaryLoading}
+          status={phoneStatus}
+          selectedPaths={primarySelected}
+          navDirection={primaryAnim.dir}
+          navKey={primaryAnim.key}
+          isTouchActive={isTouchActive}
+          onSelect={(sel) => setPrimarySelected(sel)}
+          onQuickLook={setQuickLookEntry}
+          onOpenExternal={(e) => handleOpenEntry(e, 'primary')}
+          onSaveToPc={async (items) => {
+            const downloads = quickAccess.find((q) => q.name === 'Downloads')?.path;
+            if (!downloads) {
+              showToast('Could not locate PC Downloads folder');
+              return;
+            }
+            try {
+              showToast(`Copying ${items.length} item${items.length === 1 ? '' : 's'} to Downloads...`);
+              await api.copyEntries(items.map((x) => x.path), downloads);
+              showToast(`Saved ${items.length} item${items.length === 1 ? '' : 's'} to PC Downloads`);
+            } catch (e) {
+              showToast(String(e));
+            }
+          }}
+          onSyncNow={async () => {
+            try {
+              const next = await api.syncPhoneNow();
+              setPhoneStatus(next);
+              refreshActive();
+            } catch (e) {
+              showToast(String(e));
+            }
+          }}
+        />
+      );
+    }
     return (
       <FilePane
         paneId="primary"
@@ -1329,9 +923,7 @@ export const App: React.FC = () => {
         pinnedSet={pinnedSet}
         fileTags={fileTags}
         showExtensions={userSettings.showExtensions}
-        showHoverActions={
-          userSettings.showHoverActions && userSettings.uiStyle !== 'classic-explorer'
-        }
+        showHoverActions={userSettings.showHoverActions}
         filterKey={primaryFilterKey}
         onActivatePane={() => setActivePane('primary')}
         onSelect={(sel) => setPrimarySelected(sel)}
@@ -1340,6 +932,7 @@ export const App: React.FC = () => {
         onContextMenu={(e, entry) =>
           setContextMenu({ x: e.clientX, y: e.clientY, entry, paneId: 'primary' })
         }
+        onStartRename={(p) => setRenamingPath(p)}
         onRenameCommit={handleRenameCommit}
         onRenameCancel={() => setRenamingPath(null)}
         onDropEntries={handleDropEntries}
@@ -1349,6 +942,7 @@ export const App: React.FC = () => {
         navDirection={primaryAnim.dir}
         navKey={primaryAnim.key}
         folderSizes={folderSizes}
+        isTouchActive={isTouchActive}
       />
     );
   };
@@ -1356,8 +950,8 @@ export const App: React.FC = () => {
   return (
     <div
       className={`app-shell style-${userSettings.uiStyle} effect-${windowEffect} ${
-        appReady ? 'app-ready' : 'app-booting'
-      }`}
+        isTouchActive ? 'touch-mode' : ''
+      } ${appReady ? 'app-ready' : 'app-booting'}`}
       style={
         windowEffect !== 'solid'
           ? ({ '--glass-alpha': String(userSettings.glassOpacity) } as React.CSSProperties)
@@ -1403,6 +997,7 @@ export const App: React.FC = () => {
         uiStyle={userSettings.uiStyle}
         hasSelection={activeSelected.size > 0}
         singleSelection={activeSelected.size === 1}
+        convertibleCount={convertibleSelectedEntries.length}
         canPaste={Boolean(clipboard && clipboard.paths.length > 0)}
         isVirtualFolder={isVirtualPath(currentTab.path)}
         sortField={currentTab.sortField}
@@ -1413,6 +1008,7 @@ export const App: React.FC = () => {
         splitPane={splitPane}
         previewPane={previewPane}
         settingsOpen={settingsOpen}
+        isTouchActive={isTouchActive}
         windowEffect={windowEffect}
         onNewFolder={handleCreateFolder}
         onNewTextFile={handleCreateTextFile}
@@ -1428,14 +1024,28 @@ export const App: React.FC = () => {
           }
         }}
         onDelete={() => handleDelete(false)}
-        onSortField={(f: SortField) => updateTab(activePane, (t) => ({ ...t, sortField: f }))}
-        onSortDir={(d: SortDir) => updateTab(activePane, (t) => ({ ...t, sortDir: d }))}
-        onGroupBy={(g: GroupBy) => updateTab(activePane, (t) => ({ ...t, groupBy: g }))}
-        onViewMode={(m: ViewMode) => updateTab(activePane, (t) => ({ ...t, viewMode: m }))}
+        onConvertDocs={() => setConvertOpen(true)}
+        onSortField={(f: SortField) => {
+          saveFolderPref(currentTab.path, { sortField: f });
+          updateTab(activePane, (t) => ({ ...t, sortField: f }));
+        }}
+        onSortDir={(d: SortDir) => {
+          saveFolderPref(currentTab.path, { sortDir: d });
+          updateTab(activePane, (t) => ({ ...t, sortDir: d }));
+        }}
+        onGroupBy={(g: GroupBy) => {
+          saveFolderPref(currentTab.path, { groupBy: g });
+          updateTab(activePane, (t) => ({ ...t, groupBy: g }));
+        }}
+        onViewMode={(m: ViewMode) => {
+          saveFolderPref(currentTab.path, { viewMode: m });
+          updateTab(activePane, (t) => ({ ...t, viewMode: m }));
+        }}
         onToggleHidden={() => setShowHidden((h) => !h)}
         onToggleSplit={() => setSplitPane((s) => !s)}
         onTogglePreview={() => setPreviewPane((p) => !p)}
         onToggleSettings={() => setSettingsOpen((o) => !o)}
+        onToggleTouchMode={handleToggleTouchMode}
         onCycleEffect={handleCycleEffect}
         onSelectAll={() => setActiveSelected(new Set(activeVisible.map((x) => x.path)))}
         onInvertSelection={handleInvertSelection}
@@ -1465,6 +1075,7 @@ export const App: React.FC = () => {
           pinnedPaths={pinnedPaths}
           recentPaths={recentPaths}
           drives={drives}
+          phoneStatus={phoneStatus}
           canPinCurrent={Boolean(currentTab.path && !isVirtualPath(currentTab.path))}
           isCurrentPinned={isCurrentPinned}
           onNavigate={(p) => navigateTo(p, activePane, 'jump')}
@@ -1472,11 +1083,13 @@ export const App: React.FC = () => {
           onUnpin={handlePinToggle}
           onMovePin={handleMovePin}
           onDropFilesToPath={(srcs, dest) => handleDropEntries(srcs, dest, false)}
+          onDropFilesToTrash={handleDropFilesToTrash}
           onOpenSpecial={(target) => api.openSpecialFolder(target).catch((e) => showToast(String(e)))}
+          onOpenPhonePairing={() => setPhonePairingOpen(true)}
         />
 
         <main className="main-area">
-          {!isVirtualPath(currentTab.path) && userSettings.uiStyle !== 'classic-explorer' && (
+          {!isVirtualPath(currentTab.path) && currentTab.path !== 'phone://photos' && (
             <CategoryBar
               entries={activeEntries}
               activeCategory={currentTab.categoryFilter}
@@ -1510,9 +1123,7 @@ export const App: React.FC = () => {
                 pinnedSet={pinnedSet}
                 fileTags={fileTags}
                 showExtensions={userSettings.showExtensions}
-                showHoverActions={
-                  userSettings.showHoverActions && userSettings.uiStyle !== 'classic-explorer'
-                }
+                showHoverActions={userSettings.showHoverActions}
                 filterKey={secondaryFilterKey}
                 onActivatePane={() => setActivePane('secondary')}
                 onSelect={(sel) => setSecondarySelected(sel)}
@@ -1521,6 +1132,7 @@ export const App: React.FC = () => {
                 onContextMenu={(e, entry) =>
                   setContextMenu({ x: e.clientX, y: e.clientY, entry, paneId: 'secondary' })
                 }
+                onStartRename={(p) => setRenamingPath(p)}
                 onRenameCommit={handleRenameCommit}
                 onRenameCancel={() => setRenamingPath(null)}
                 onDropEntries={handleDropEntries}
@@ -1530,14 +1142,13 @@ export const App: React.FC = () => {
                 navDirection={secondaryAnim.dir}
                 navKey={secondaryAnim.key}
                 folderSizes={folderSizes}
+                isTouchActive={isTouchActive}
               />
             )}
           </div>
 
-          {/* Intuitive Floating Multi-Select Action Bar (Folio Modern UI) */}
-          {activeSelected.size >= 2 &&
-            !isVirtualPath(currentTab.path) &&
-            userSettings.uiStyle !== 'classic-explorer' && (
+          {/* Intuitive Floating Multi-Select Action Bar */}
+          {activeSelected.size >= 2 && !isVirtualPath(currentTab.path) && (
               <div className="multi-select-bar">
               <span className="msb-count">{activeSelected.size} selected</span>
               <div className="msb-sep" />
@@ -1553,6 +1164,16 @@ export const App: React.FC = () => {
                 <FolderArchive size={13} />
                 <span>ZIP</span>
               </button>
+              {convertibleSelectedEntries.length > 0 && (
+                <button
+                  className="msb-btn msb-accent"
+                  onClick={() => setConvertOpen(true)}
+                  title="Bulk convert documents"
+                >
+                  <FileOutput size={13} />
+                  <span>Convert</span>
+                </button>
+              )}
               <button className="msb-btn" onClick={() => setBatchRenameOpen(true)} title="Batch Rename">
                 <Edit3 size={13} />
                 <span>Rename</span>
@@ -1601,6 +1222,8 @@ export const App: React.FC = () => {
             ? drives.length
             : currentTab.path === 'velo://home'
             ? quickAccess.filter((q) => q.name !== 'Home').length + drives.length
+            : currentTab.path === 'velo://recycle-bin'
+            ? recycleStats.total
             : activeEntries.length
         }
         visibleCount={
@@ -1608,20 +1231,30 @@ export const App: React.FC = () => {
             ? drives.length
             : currentTab.path === 'velo://home'
             ? quickAccess.filter((q) => q.name !== 'Home').length + drives.length
+            : currentTab.path === 'velo://recycle-bin'
+            ? recycleStats.visible
             : activeVisible.length
         }
-        selectedCount={activeSelected.size}
-        selectedSize={selectedTotalSize}
+        selectedCount={
+          currentTab.path === 'velo://recycle-bin' ? recycleStats.selected : activeSelected.size
+        }
+        selectedSize={
+          currentTab.path === 'velo://recycle-bin' ? recycleStats.selectedSize : selectedTotalSize
+        }
         clipboard={clipboard}
         recursiveSearch={currentTab.recursiveSearch && currentTab.filter.trim().length > 0}
         viewMode={currentTab.viewMode}
-        onViewModeChange={(m) => updateTab(activePane, (t) => ({ ...t, viewMode: m }))}
+        onViewModeChange={(m) => {
+          saveFolderPref(currentTab.path, { viewMode: m });
+          updateTab(activePane, (t) => ({ ...t, viewMode: m }));
+        }}
       />
 
       <ContextMenu
         menu={contextMenu}
         clipboard={clipboard}
         selectedCount={activeSelected.size}
+        convertibleCount={convertibleSelectedEntries.length}
         isPinned={ctxIsPinned}
         activeTag={
           contextMenu?.entry ? fileTags[contextMenu.entry.path.toLowerCase()] || null : null
@@ -1636,6 +1269,7 @@ export const App: React.FC = () => {
         onRename={(entry) => setRenamingPath(entry.path)}
         onBatchRename={() => setBatchRenameOpen(true)}
         onDuplicate={handleDuplicate}
+        onConvertDocs={() => setConvertOpen(true)}
         onCompressZip={handleCompressZip}
         onCalcFolderSize={handleCalcFolderSize}
         onDelete={handleDelete}
@@ -1658,11 +1292,39 @@ export const App: React.FC = () => {
         onNewFolder={handleCreateFolder}
         onExtractZip={handleExtractZip}
         onProperties={handleProperties}
+        phoneName={phoneStatus?.paired ? phoneStatus.phoneName || 'Phone' : null}
+        onSendToPhone={async () => {
+          const targets =
+            activeSelected.size > 0
+              ? Array.from(activeSelected)
+              : contextMenu?.entry
+              ? [contextMenu.entry.path]
+              : [];
+          const localTargets = targets.filter((p) => !p.startsWith('phone://'));
+          if (localTargets.length === 0) return;
+          try {
+            showToast(
+              `Sending ${localTargets.length} item${localTargets.length === 1 ? '' : 's'} to ${
+                phoneStatus?.phoneName || 'Phone'
+              }...`
+            );
+            await api.sendToPhone(localTargets, 'phone://downloads');
+            showToast(
+              `Sent ${localTargets.length} item${localTargets.length === 1 ? '' : 's'} to ${
+                phoneStatus?.phoneName || 'Phone'
+              } Downloads`
+            );
+          } catch (e) {
+            showToast(String(e));
+          }
+        }}
         currentPath={currentTab.path}
       />
 
       <QuickLookModal
         entry={quickLookEntry}
+        prevEntry={quickLookPrevEntry}
+        nextEntry={quickLookNextEntry}
         currentIndex={quickLookIndex}
         totalCount={activeVisible.length}
         isPinned={quickLookEntry ? pinnedSet.has(quickLookEntry.path.toLowerCase()) : false}
@@ -1696,6 +1358,14 @@ export const App: React.FC = () => {
         />
       )}
 
+      {convertOpen && selectedEntryObjects.length > 0 && (
+        <ConvertModal
+          entries={selectedEntryObjects}
+          onClose={() => setConvertOpen(false)}
+          onComplete={handleConvertComplete}
+        />
+      )}
+
       <CommandPalette
         open={paletteOpen}
         uiStyle={userSettings.uiStyle}
@@ -1713,7 +1383,111 @@ export const App: React.FC = () => {
         onOpenTidy={() => setTidyOpen(true)}
       />
 
-      {toast && <div className="toast">{toast}</div>}
+      <PhonePairingModal
+        open={phonePairingOpen}
+        status={phoneStatus}
+        onClose={() => setPhonePairingOpen(false)}
+        onPaired={(next) => {
+          setPhoneStatus(next);
+          refreshActive();
+        }}
+        onToast={showToast}
+      />
+
+      {receivedTransfer && (
+        <div className="transfer-toast">
+          <div className="transfer-toast-top">
+            <div className="transfer-toast-brand">
+              <span className="fn-group-icon-fallback">
+                <Smartphone size={11} />
+              </span>
+              <strong>Received from {receivedTransfer.phoneName}</strong>
+            </div>
+            <button
+              className="fn-icon-btn dismiss"
+              onClick={() => setReceivedTransfer(null)}
+              title="Dismiss"
+            >
+              <X size={13} />
+            </button>
+          </div>
+          <div
+            className="transfer-drag-pill"
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData(
+                'application/x-velo-paths',
+                JSON.stringify([receivedTransfer.path])
+              );
+              e.dataTransfer.effectAllowed = 'copyMove';
+            }}
+            title="Drag this file straight into any folder"
+          >
+            <span>{receivedTransfer.name}</span>
+            <span className="transfer-drag-hint">Drag to folder</span>
+          </div>
+          <div className="transfer-toast-actions">
+            <button
+              onClick={() => {
+                const parent = getParentPath(receivedTransfer.path);
+                if (parent) navigateTo(parent, activePane, 'jump');
+                setReceivedTransfer(null);
+              }}
+            >
+              Reveal in Folio
+            </button>
+            <button
+              className="primary"
+              onClick={() => {
+                api.openFile(receivedTransfer.path).catch((e) => showToast(String(e)));
+                setReceivedTransfer(null);
+              }}
+            >
+              Open File
+            </button>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div
+          key={toast.seq}
+          className={`toast toast-${toast.kind}`}
+          role="status"
+          aria-live="polite"
+        >
+          <span className="toast-icon">
+            {toast.kind === 'loading' ? (
+              <Loader2 size={13} className="spin" />
+            ) : toast.kind === 'error' ? (
+              <AlertCircle size={13} />
+            ) : (
+              <Check size={13} />
+            )}
+          </span>
+          <span className="toast-text">{toast.msg}</span>
+          {toast.actionLabel && toast.onAction && (
+            <button
+              className="toast-action-btn"
+              onClick={() => {
+                const fn = toast.onAction;
+                setToast(null);
+                fn?.();
+              }}
+            >
+              <RotateCcw size={11} />
+              <span>{toast.actionLabel}</span>
+            </button>
+          )}
+          <button
+            className="toast-close-btn"
+            onClick={() => setToast(null)}
+            title="Dismiss"
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

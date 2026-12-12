@@ -2,26 +2,24 @@ import React, { useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Camera,
   ChevronDown,
   ChevronRight,
   Clock,
   Download,
   FileText,
   Film,
-  Globe,
   HardDrive,
-  Home,
   Image,
-  Images,
   Monitor,
   Music,
   Pin,
   PinOff,
   Plus,
-  Trash2,
-  Usb,
+  QrCode,
+  Smartphone,
 } from 'lucide-react';
-import type { DriveInfo, QuickAccessItem, UiStyle } from '../types';
+import type { DriveInfo, PhoneStatus, QuickAccessItem, UiStyle } from '../types';
 import { formatBytes, getPathBasename } from '../utils/format';
 import { FluentFolderIcon } from './FileIcon';
 import {
@@ -46,6 +44,7 @@ interface SidebarProps {
   pinnedPaths: string[];
   recentPaths: string[];
   drives: DriveInfo[];
+  phoneStatus: PhoneStatus | null;
   canPinCurrent: boolean;
   isCurrentPinned: boolean;
   onNavigate: (path: string) => void;
@@ -53,7 +52,9 @@ interface SidebarProps {
   onUnpin: (path: string) => void;
   onMovePin: (path: string, delta: -1 | 1) => void;
   onDropFilesToPath: (sourcePaths: string[], destPath: string) => void;
+  onDropFilesToTrash: (sourcePaths: string[]) => void;
   onOpenSpecial: (target: 'recycle-bin' | 'network') => void;
+  onOpenPhonePairing: () => void;
 }
 
 function renderQuickIcon(icon: string, classic: boolean) {
@@ -100,6 +101,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   pinnedPaths,
   recentPaths,
   drives,
+  phoneStatus,
   canPinCurrent,
   isCurrentPinned,
   onNavigate,
@@ -107,10 +109,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onUnpin,
   onMovePin,
   onDropFilesToPath,
+  onDropFilesToTrash,
   onOpenSpecial,
+  onOpenPhonePairing,
 }) => {
   const [dragOverPath, setDragOverPath] = useState<string | null>(null);
   const [pinZoneDragOver, setPinZoneDragOver] = useState(false);
+  const [phoneExpanded, setPhoneExpanded] = useState(true);
   const [thisPcExpanded, setThisPcExpanded] = useState(true);
   const [pinnedExpanded, setPinnedExpanded] = useState(true);
   const [recentExpanded, setRecentExpanded] = useState(false);
@@ -184,11 +189,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => onNavigate('velo://home')}
         >
           <span className="sidebar-icon">
-            {uiStyle === 'classic-explorer' ? (
-              <Win11HomeIcon size={15} />
-            ) : (
-              <Home size={15} style={{ color: '#93c5fd' }} />
-            )}
+            <Win11HomeIcon size={15} />
           </span>
           <span className="sidebar-label">Home</span>
         </button>
@@ -197,11 +198,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => onNavigate('velo://gallery')}
         >
           <span className="sidebar-icon">
-            {uiStyle === 'classic-explorer' ? (
-              <Win11GalleryIcon size={15} />
-            ) : (
-              <Images size={15} style={{ color: '#60a5fa' }} />
-            )}
+            <Win11GalleryIcon size={15} />
           </span>
           <span className="sidebar-label">Gallery</span>
         </button>
@@ -209,13 +206,133 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="sidebar-sep" />
 
-      {/* Standard Quick Access folders + Pinned folders (in Classic Explorer mode) + Recycle Bin */}
-      <div
-        className={`sidebar-section ${
-          uiStyle === 'classic-explorer' && pinZoneDragOver ? 'pin-drop-active' : ''
-        }`}
-        {...(uiStyle === 'classic-explorer' ? pinZoneDropHandlers : {})}
-      >
+      {/* First-Class Native Phone Section */}
+      <div className="sidebar-section sidebar-phone-section">
+        <div
+          className={`sidebar-item tree-parent ${
+            currentPath === 'phone://home' ? 'active' : ''
+          }`}
+          onClick={() => onNavigate('phone://home')}
+          title={
+            phoneStatus?.paired
+              ? `${phoneStatus.phoneName} (${
+                  phoneStatus.transport === 'direct-lan'
+                    ? 'Direct Wi-Fi'
+                    : phoneStatus.transport === 'tailscale'
+                    ? 'Tailscale Mesh'
+                    : 'Offline SSD Cache'
+                })`
+              : 'Click to open Phone Drive & Pair Android Phone'
+          }
+        >
+          <button
+            className="tree-chevron"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPhoneExpanded((x) => !x);
+            }}
+            title={phoneExpanded ? 'Collapse' : 'Expand'}
+          >
+            {phoneExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+          </button>
+          <span className="sidebar-icon">
+            <Smartphone size={15} style={{ color: '#38bdf8' }} />
+          </span>
+          <span className="sidebar-label">
+            {phoneStatus?.paired && phoneStatus.phoneName
+              ? phoneStatus.phoneName
+              : 'Phone'}
+          </span>
+          {phoneStatus?.paired ? (
+            <span
+              className={`sidebar-phone-dot ${
+                phoneStatus.transport === 'direct-lan'
+                  ? 'lan'
+                  : phoneStatus.transport === 'tailscale'
+                  ? 'ts'
+                  : 'cache'
+              }`}
+              title={
+                phoneStatus.transport === 'direct-lan'
+                  ? 'Connected via Direct LAN Wi-Fi'
+                  : phoneStatus.transport === 'tailscale'
+                  ? 'Connected via Tailscale Mesh'
+                  : 'Offline — Instant Local SSD Cache Active'
+              }
+            />
+          ) : (
+            <button
+              className="sidebar-pin-add"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenPhonePairing();
+              }}
+              title="Pair Android Phone"
+            >
+              <QrCode size={11} />
+              <span>Pair</span>
+            </button>
+          )}
+        </div>
+
+        {phoneExpanded && (
+          <>
+            <button
+              className={`sidebar-item tree-child ${
+                currentPath === 'phone://photos' ? 'active' : ''
+              } ${dragOverPath === 'phone://storage/DCIM/Camera' ? 'drop-target' : ''}`}
+              onClick={() => onNavigate('phone://photos')}
+              title="Phone Photos & Camera Roll (Drag files here to upload)"
+              {...makeDropHandlers('phone://storage/DCIM/Camera')}
+            >
+              <span className="sidebar-icon">
+                <Camera size={14} style={{ color: '#38bdf8' }} />
+              </span>
+              <span className="sidebar-label">Photos</span>
+            </button>
+
+            <button
+              className={`sidebar-item tree-child ${
+                currentPath === 'phone://downloads' ||
+                currentPath.toLowerCase() === 'phone://storage/download'
+                  ? 'active'
+                  : ''
+              } ${dragOverPath === 'phone://downloads' ? 'drop-target' : ''}`}
+              onClick={() => onNavigate('phone://downloads')}
+              title="Phone Downloads (Drag files here to upload)"
+              {...makeDropHandlers('phone://downloads')}
+            >
+              <span className="sidebar-icon">
+                <Download size={14} style={{ color: '#60a5fa' }} />
+              </span>
+              <span className="sidebar-label">Downloads</span>
+            </button>
+
+            <button
+              className={`sidebar-item tree-child ${
+                currentPath === 'phone://storage' ||
+                (currentPath.startsWith('phone://storage/') &&
+                  currentPath.toLowerCase() !== 'phone://storage/download')
+                  ? 'active'
+                  : ''
+              } ${dragOverPath === 'phone://storage' ? 'drop-target' : ''}`}
+              onClick={() => onNavigate('phone://storage')}
+              title="All Phone Files (/sdcard)"
+              {...makeDropHandlers('phone://storage')}
+            >
+              <span className="sidebar-icon">
+                <HardDrive size={14} style={{ color: '#a5b4fc' }} />
+              </span>
+              <span className="sidebar-label">Files</span>
+            </button>
+          </>
+        )}
+      </div>
+
+      <div className="sidebar-sep" />
+
+      {/* Standard Quick Access folders + Recycle Bin */}
+      <div className="sidebar-section">
         {standardFolders.map((item) => {
           const isActive = normalize(item.path) === activeNorm;
           const isDragOver = dragOverPath === item.path;
@@ -229,197 +346,182 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title={item.path}
               {...makeDropHandlers(item.path)}
             >
-              <span className="sidebar-icon">
-                {renderQuickIcon(item.icon, uiStyle === 'classic-explorer')}
-              </span>
+              <span className="sidebar-icon">{renderQuickIcon(item.icon, true)}</span>
               <span className="sidebar-label">{item.name}</span>
               <Pin size={10} className="sidebar-pin-mark" />
             </button>
           );
         })}
 
-        {uiStyle === 'classic-explorer' &&
-          extraPinnedPaths.map((p) => {
-            const isActive = normalize(p) === activeNorm;
-            const isDragOver = dragOverPath === p;
-            return (
-              <div
-                key={`pin-${normalize(p)}`}
-                className={`sidebar-item pinned ${isActive ? 'active' : ''} ${
-                  isDragOver ? 'drop-target' : ''
-                }`}
-                onClick={() => onNavigate(p)}
-                title={p}
-                {...makeDropHandlers(p)}
-              >
-                <span className="sidebar-icon">
-                  <FluentFolderIcon size={15} />
-                </span>
-                <span className="sidebar-label">{getPathBasename(p)}</span>
-                <span
-                  className="sidebar-pin-mark"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onUnpin(p);
-                  }}
-                  title="Unpin from Quick access"
-                >
-                  <Pin size={10} />
-                </span>
-              </div>
-            );
-          })}
-
         <button
-          className="sidebar-item"
-          onClick={() => onOpenSpecial('recycle-bin')}
-          title="Open Windows Recycle Bin"
+          className={`sidebar-item ${currentPath === 'velo://recycle-bin' ? 'active' : ''} ${
+            dragOverPath === 'velo://recycle-bin' ? 'drop-target' : ''
+          }`}
+          onClick={() => onNavigate('velo://recycle-bin')}
+          title="Recycle Bin"
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes('application/x-velo-paths')) {
+              e.preventDefault();
+              e.stopPropagation();
+              e.dataTransfer.dropEffect = 'move';
+              setDragOverPath('velo://recycle-bin');
+            }
+          }}
+          onDragLeave={() => {
+            if (dragOverPath === 'velo://recycle-bin') setDragOverPath(null);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setDragOverPath(null);
+            const raw = e.dataTransfer.getData('application/x-velo-paths');
+            if (raw) {
+              try {
+                const paths = JSON.parse(raw) as string[];
+                if (paths.length > 0) onDropFilesToTrash(paths);
+              } catch {
+                // ignore
+              }
+            }
+          }}
         >
           <span className="sidebar-icon">
-            {uiStyle === 'classic-explorer' ? (
-              <Win11RecycleBinIcon size={15} />
-            ) : (
-              <Trash2 size={15} style={{ color: '#a1a1aa' }} />
-            )}
+            <Win11RecycleBinIcon size={15} />
           </span>
           <span className="sidebar-label">Recycle Bin</span>
         </button>
       </div>
 
-      {uiStyle !== 'classic-explorer' && (
+      <div className="sidebar-sep" />
+
+      {/* Dedicated Pinned Folders section with drag-to-pin & 1-click pin */}
+      <div
+        className={`sidebar-section sidebar-pin-section ${pinZoneDragOver ? 'pin-drop-active' : ''}`}
+        {...pinZoneDropHandlers}
+      >
+        <div className="sidebar-section-header">
+          <button
+            className="sidebar-section-toggle"
+            onClick={() => setPinnedExpanded((x) => !x)}
+          >
+            {pinnedExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+            <span>Pinned</span>
+            {pinnedPaths.length > 0 && (
+              <span className="sidebar-count">{pinnedPaths.length}</span>
+            )}
+          </button>
+          {canPinCurrent && !isCurrentPinned && (
+            <button
+              className="sidebar-pin-add"
+              onClick={() => onPinPath(currentPath)}
+              title={`Pin "${getPathBasename(currentPath)}" to sidebar`}
+            >
+              <Plus size={12} />
+              <span>Pin</span>
+            </button>
+          )}
+        </div>
+
+        {pinnedExpanded && (
+          <>
+            {pinnedPaths.length === 0 ? (
+              <div className="sidebar-pin-empty">
+                Drag a folder here or click <strong>+ Pin</strong>
+              </div>
+            ) : (
+              pinnedPaths.map((p, idx) => {
+                const isActive = normalize(p) === activeNorm;
+                const isDragOver = dragOverPath === p;
+                return (
+                  <div
+                    key={p}
+                    className={`sidebar-item pinned ${isActive ? 'active' : ''} ${
+                      isDragOver ? 'drop-target' : ''
+                    }`}
+                    onClick={() => onNavigate(p)}
+                    title={p}
+                    {...makeDropHandlers(p)}
+                  >
+                    <span className="sidebar-icon">
+                      <FluentFolderIcon size={15} />
+                    </span>
+                    <span className="sidebar-label">{getPathBasename(p)}</span>
+                    <div className="sidebar-pin-controls">
+                      {idx > 0 && (
+                        <button
+                          className="sidebar-mini-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onMovePin(p, -1);
+                          }}
+                          title="Move up"
+                        >
+                          <ArrowUp size={11} />
+                        </button>
+                      )}
+                      {idx < pinnedPaths.length - 1 && (
+                        <button
+                          className="sidebar-mini-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onMovePin(p, 1);
+                          }}
+                          title="Move down"
+                        >
+                          <ArrowDown size={11} />
+                        </button>
+                      )}
+                      <button
+                        className="sidebar-mini-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onUnpin(p);
+                        }}
+                        title="Unpin"
+                      >
+                        <PinOff size={11} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Recent Folders (collapsible) */}
+      {recentPaths.length > 0 && (
         <>
           <div className="sidebar-sep" />
-
-          {/* Dedicated Pinned Folders section with drag-to-pin & 1-click pin */}
-          <div
-            className={`sidebar-section sidebar-pin-section ${pinZoneDragOver ? 'pin-drop-active' : ''}`}
-            {...pinZoneDropHandlers}
-          >
+          <div className="sidebar-section">
             <div className="sidebar-section-header">
               <button
                 className="sidebar-section-toggle"
-                onClick={() => setPinnedExpanded((x) => !x)}
+                onClick={() => setRecentExpanded((x) => !x)}
               >
-                {pinnedExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-                <span>Pinned</span>
-                {pinnedPaths.length > 0 && (
-                  <span className="sidebar-count">{pinnedPaths.length}</span>
-                )}
+                {recentExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                <span>Recent</span>
               </button>
-              {canPinCurrent && !isCurrentPinned && (
-                <button
-                  className="sidebar-pin-add"
-                  onClick={() => onPinPath(currentPath)}
-                  title={`Pin "${getPathBasename(currentPath)}" to sidebar`}
-                >
-                  <Plus size={12} />
-                  <span>Pin</span>
-                </button>
-              )}
             </div>
-
-            {pinnedExpanded && (
-              <>
-                {pinnedPaths.length === 0 ? (
-                  <div className="sidebar-pin-empty">
-                    Drag a folder here or click <strong>+ Pin</strong>
-                  </div>
-                ) : (
-                  pinnedPaths.map((p, idx) => {
-                    const isActive = normalize(p) === activeNorm;
-                    const isDragOver = dragOverPath === p;
-                    return (
-                      <div
-                        key={p}
-                        className={`sidebar-item pinned ${isActive ? 'active' : ''} ${
-                          isDragOver ? 'drop-target' : ''
-                        }`}
-                        onClick={() => onNavigate(p)}
-                        title={p}
-                        {...makeDropHandlers(p)}
-                      >
-                        <span className="sidebar-icon">
-                          <FluentFolderIcon size={15} />
-                        </span>
-                        <span className="sidebar-label">{getPathBasename(p)}</span>
-                        <div className="sidebar-pin-controls">
-                          {idx > 0 && (
-                            <button
-                              className="sidebar-mini-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onMovePin(p, -1);
-                              }}
-                              title="Move up"
-                            >
-                              <ArrowUp size={11} />
-                            </button>
-                          )}
-                          {idx < pinnedPaths.length - 1 && (
-                            <button
-                              className="sidebar-mini-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onMovePin(p, 1);
-                              }}
-                              title="Move down"
-                            >
-                              <ArrowDown size={11} />
-                            </button>
-                          )}
-                          <button
-                            className="sidebar-mini-btn"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onUnpin(p);
-                            }}
-                            title="Unpin"
-                          >
-                            <PinOff size={11} />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Recent Folders (collapsible) */}
-          {recentPaths.length > 0 && (
-            <>
-              <div className="sidebar-sep" />
-              <div className="sidebar-section">
-                <div className="sidebar-section-header">
+            {recentExpanded &&
+              recentPaths.slice(0, 6).map((p) => {
+                const isActive = normalize(p) === activeNorm;
+                return (
                   <button
-                    className="sidebar-section-toggle"
-                    onClick={() => setRecentExpanded((x) => !x)}
+                    key={p}
+                    className={`sidebar-item ${isActive ? 'active' : ''}`}
+                    onClick={() => onNavigate(p)}
+                    title={p}
                   >
-                    {recentExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-                    <span>Recent</span>
+                    <span className="sidebar-icon">
+                      <Clock size={13} style={{ color: '#a1a1aa' }} />
+                    </span>
+                    <span className="sidebar-label">{getPathBasename(p)}</span>
                   </button>
-                </div>
-                {recentExpanded &&
-                  recentPaths.slice(0, 6).map((p) => {
-                    const isActive = normalize(p) === activeNorm;
-                    return (
-                      <button
-                        key={p}
-                        className={`sidebar-item ${isActive ? 'active' : ''}`}
-                        onClick={() => onNavigate(p)}
-                        title={p}
-                      >
-                        <span className="sidebar-icon">
-                          <Clock size={13} style={{ color: '#a1a1aa' }} />
-                        </span>
-                        <span className="sidebar-label">{getPathBasename(p)}</span>
-                      </button>
-                    );
-                  })}
-              </div>
-            </>
-          )}
+                );
+              })}
+          </div>
         </>
       )}
 
@@ -442,11 +544,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {thisPcExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
           </button>
           <span className="sidebar-icon">
-            {uiStyle === 'classic-explorer' ? (
-              <Win11ThisPcIcon size={15} />
-            ) : (
-              <Monitor size={15} style={{ color: '#93c5fd' }} />
-            )}
+            <Win11ThisPcIcon size={15} />
           </span>
           <span className="sidebar-label">This PC</span>
         </div>
@@ -472,24 +570,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <div className="drive-top">
                   <span className="sidebar-icon">
-                    {uiStyle === 'classic-explorer' ? (
-                      <Win11DriveIcon size={15} isOsDrive={isOsDrive} />
-                    ) : drive.isRemovable ? (
-                      <Usb size={14} style={{ color: '#a1a1aa' }} />
-                    ) : (
-                      <HardDrive size={14} style={{ color: '#a1a1aa' }} />
-                    )}
+                    <Win11DriveIcon size={15} isOsDrive={isOsDrive} />
                   </span>
                   <span className="sidebar-label">{drive.name}</span>
                 </div>
-                {uiStyle !== 'classic-explorer' && (
-                  <div className="drive-bar-track">
-                    <div
-                      className={`drive-bar-fill ${pct > 88 ? 'warn' : ''}`}
-                      style={{ width: `${pct.toFixed(1)}%` }}
-                    />
-                  </div>
-                )}
+                <div className="drive-bar-track">
+                  <div
+                    className={`drive-bar-fill ${pct > 88 ? 'warn' : ''}`}
+                    style={{ width: `${pct.toFixed(1)}%` }}
+                  />
+                </div>
               </button>
             );
           })}
@@ -505,11 +595,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </span>
           )}
           <span className="sidebar-icon">
-            {uiStyle === 'classic-explorer' ? (
-              <Win11NetworkIcon size={15} />
-            ) : (
-              <Globe size={15} style={{ color: '#60a5fa' }} />
-            )}
+            <Win11NetworkIcon size={15} />
           </span>
           <span className="sidebar-label">Network</span>
         </button>

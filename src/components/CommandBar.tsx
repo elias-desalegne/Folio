@@ -8,8 +8,10 @@ import {
   Copy,
   Edit3,
   Eye,
+  FileOutput,
   FilePlus,
   FolderPlus,
+  Hand,
   Info,
   LayoutGrid,
   Link2,
@@ -30,6 +32,7 @@ interface CommandBarProps {
   uiStyle: UiStyle;
   hasSelection: boolean;
   singleSelection: boolean;
+  convertibleCount: number;
   canPaste: boolean;
   isVirtualFolder: boolean;
   sortField: SortField;
@@ -40,6 +43,7 @@ interface CommandBarProps {
   splitPane: boolean;
   previewPane: boolean;
   settingsOpen: boolean;
+  isTouchActive: boolean;
   windowEffect: WindowEffect;
   onNewFolder: () => void;
   onNewTextFile: () => void;
@@ -50,6 +54,7 @@ interface CommandBarProps {
   onRename: () => void;
   onCopyPath: () => void;
   onDelete: () => void;
+  onConvertDocs: () => void;
   onSortField: (f: SortField) => void;
   onSortDir: (d: SortDir) => void;
   onGroupBy: (g: GroupBy) => void;
@@ -65,6 +70,7 @@ interface CommandBarProps {
   onOpenProperties: () => void;
   onOpenTidy: () => void;
   onToggleUiStyle: () => void;
+  onToggleTouchMode: () => void;
 }
 
 type OpenMenu = 'new' | 'sort' | 'view' | 'more' | null;
@@ -73,6 +79,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
   uiStyle,
   hasSelection,
   singleSelection,
+  convertibleCount,
   canPaste,
   isVirtualFolder,
   sortField,
@@ -83,6 +90,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
   splitPane,
   previewPane,
   settingsOpen,
+  isTouchActive,
   windowEffect,
   onNewFolder,
   onNewTextFile,
@@ -93,6 +101,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
   onRename,
   onCopyPath,
   onDelete,
+  onConvertDocs,
   onSortField,
   onSortDir,
   onGroupBy,
@@ -108,6 +117,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
   onOpenProperties,
   onOpenTidy,
   onToggleUiStyle,
+  onToggleTouchMode,
 }) => {
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -218,6 +228,16 @@ export const CommandBar: React.FC<CommandBarProps> = ({
         >
           <Trash2 size={15} />
         </button>
+        {convertibleCount > 0 && !isVirtualFolder && (
+          <button
+            className="cmd-btn labeled cmd-convert-btn"
+            onClick={onConvertDocs}
+            title={`Convert ${convertibleCount} selected document${convertibleCount === 1 ? '' : 's'}`}
+          >
+            <FileOutput size={14} />
+            <span>Convert{convertibleCount > 1 ? ` (${convertibleCount})` : ''}</span>
+          </button>
+        )}
 
         <div className="cmd-divider" />
 
@@ -469,27 +489,23 @@ export const CommandBar: React.FC<CommandBarProps> = ({
       </div>
 
       <div className="cmd-right">
-        {uiStyle !== 'classic-explorer' && (
-          <>
-            <button
-              className="cmd-btn labeled"
-              disabled={!singleSelection}
-              onClick={onQuickLookSelected}
-              title="QuickLook selected item (Space)"
-            >
-              <Eye size={14} />
-              <span>QuickLook</span>
-            </button>
-            <button
-              className={`cmd-btn labeled ${splitPane ? 'active' : ''}`}
-              onClick={onToggleSplit}
-              title="Toggle split pane (Ctrl+\)"
-            >
-              <Columns2 size={14} />
-              <span>Split</span>
-            </button>
-          </>
-        )}
+        <button
+          className="cmd-btn labeled"
+          disabled={!singleSelection}
+          onClick={onQuickLookSelected}
+          title="QuickLook selected item (Space)"
+        >
+          <Eye size={14} />
+          <span>QuickLook</span>
+        </button>
+        <button
+          className={`cmd-btn labeled ${splitPane ? 'active' : ''}`}
+          onClick={onToggleSplit}
+          title="Toggle split pane (Ctrl+\)"
+        >
+          <Columns2 size={14} />
+          <span>Split</span>
+        </button>
         <button
           className={`cmd-btn labeled ${previewPane ? 'active' : ''}`}
           onClick={onTogglePreview}
@@ -497,6 +513,17 @@ export const CommandBar: React.FC<CommandBarProps> = ({
         >
           <PanelRight size={14} />
           <span>Details</span>
+        </button>
+        <button
+          className={`cmd-btn ${isTouchActive ? 'active' : ''}`}
+          onClick={onToggleTouchMode}
+          title={
+            isTouchActive
+              ? 'Touch-friendly mode ON (click to switch to compact mouse mode)'
+              : 'Enable touch-friendly mode (larger tap targets & single-tap open)'
+          }
+        >
+          <Hand size={14} />
         </button>
         <button
           className={`cmd-btn ${settingsOpen ? 'active' : ''}`}

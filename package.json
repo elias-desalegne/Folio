@@ -1,13 +1,18 @@
 {
   "name": "folio-file-manager",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "check:ts": "tsc --noEmit",
+    "check:rust": "node -e \"require('child_process').execSync('cargo check --manifest-path src-tauri/Cargo.toml',{stdio:'inherit',env:{...process.env,RUSTUP_TOOLCHAIN:'stable-x86_64-pc-windows-gnullvm'}})\"",
+    "test:rust": "node -e \"const cp=require('child_process'),fs=require('fs'),path=require('path');const env={...process.env,RUSTUP_TOOLCHAIN:'stable-x86_64-pc-windows-gnullvm',PATH:process.cwd()+path.delimiter+(process.env.PATH||'')};const out=cp.execSync('cargo test --no-run --message-format=json --manifest-path src-tauri/Cargo.toml',{env,encoding:'utf8'});const exes=out.split(/\\r?\\n/).filter(Boolean).map(l=>{try{return JSON.parse(l)}catch{return null}}).filter(m=>m&&m.profile&&m.profile.test&&m.executable).map(m=>m.executable);for(const exe of exes){fs.copyFileSync('test.manifest',exe+'.manifest');const now=new Date();fs.utimesSync(exe,now,now);cp.execFileSync(exe,['--nocapture'],{stdio:'inherit',env});}\"",
+    "verify": "npm run check:ts && npm run build && npm run test:rust",
+    "build:folio": "node -e \"const cp=require('child_process'),fs=require('fs');cp.execSync('npx tauri build --no-bundle',{stdio:'inherit',env:{...process.env,RUSTUP_TOOLCHAIN:'stable-x86_64-pc-windows-gnullvm'}});fs.copyFileSync('src-tauri/target/release/velo-file-manager.exe','Folio.exe')\""
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.13.9",

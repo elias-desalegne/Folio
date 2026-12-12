@@ -1,0 +1,36 @@
+name: Build Folio Android Companion APK
+
+on:
+  push:
+    paths:
+      - 'folio-android/**'
+      - '.github/workflows/build-android-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: folio-android
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Release APK
+        run: gradle assembleRelease --no-daemon
+
+      - name: Upload FolioCompanion.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FolioCompanion-apk
+          path: folio-android/app/build/outputs/apk/release/*.apk

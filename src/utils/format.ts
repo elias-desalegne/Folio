@@ -83,6 +83,16 @@ export function getPathBasename(p: string): string {
   if (p === 'velo://home') return 'Home';
   if (p === 'velo://this-pc') return 'This PC';
   if (p === 'velo://gallery') return 'Gallery';
+  if (p === 'velo://recycle-bin') return 'Recycle Bin';
+  if (p === 'phone://home') return 'Phone';
+  if (p === 'phone://photos') return 'Phone Photos';
+  if (p === 'phone://downloads') return 'Phone Downloads';
+  if (p === 'phone://storage') return 'Phone Storage';
+  if (p.startsWith('phone://storage/')) {
+    const rest = p.slice('phone://storage/'.length).replace(/\/+$/, '');
+    const parts = rest.split('/').filter(Boolean);
+    return parts[parts.length - 1] || 'Phone Storage';
+  }
   const cleaned = p.replace(/[\\/]+$/, '');
   if (!cleaned) return p;
   if (/^[A-Za-z]:$/.test(cleaned)) return `OS (${cleaned})`;
@@ -92,6 +102,16 @@ export function getPathBasename(p: string): string {
 
 export function getParentPath(p: string): string | null {
   if (p.startsWith('velo://')) return null;
+  if (p === 'phone://home') return null;
+  if (p === 'phone://photos' || p === 'phone://downloads' || p === 'phone://storage') {
+    return 'phone://home';
+  }
+  if (p.startsWith('phone://storage/')) {
+    const rest = p.slice('phone://storage/'.length).replace(/\/+$/, '');
+    const idx = rest.lastIndexOf('/');
+    if (idx < 0) return 'phone://storage';
+    return `phone://storage/${rest.slice(0, idx)}`;
+  }
   const cleaned = p.replace(/[\\/]+$/, '');
   if (/^[A-Za-z]:$/.test(cleaned)) return 'velo://this-pc';
   const idx = Math.max(cleaned.lastIndexOf('\\'), cleaned.lastIndexOf('/'));
@@ -105,6 +125,31 @@ export function getPathBreadcrumbs(p: string): { label: string; path: string }[]
   if (p === 'velo://home') return [{ label: 'Home', path: 'velo://home' }];
   if (p === 'velo://this-pc') return [{ label: 'This PC', path: 'velo://this-pc' }];
   if (p === 'velo://gallery') return [{ label: 'Gallery', path: 'velo://gallery' }];
+  if (p === 'velo://recycle-bin') return [{ label: 'Recycle Bin', path: 'velo://recycle-bin' }];
+
+  if (p.startsWith('phone://')) {
+    const crumbs: { label: string; path: string }[] = [{ label: 'Phone', path: 'phone://home' }];
+    if (p === 'phone://home') return crumbs;
+    if (p === 'phone://photos') {
+      crumbs.push({ label: 'Photos & Camera', path: 'phone://photos' });
+      return crumbs;
+    }
+    if (p === 'phone://downloads') {
+      crumbs.push({ label: 'Downloads', path: 'phone://downloads' });
+      return crumbs;
+    }
+    crumbs.push({ label: 'Internal Storage', path: 'phone://storage' });
+    if (p.startsWith('phone://storage/')) {
+      const rest = p.slice('phone://storage/'.length).replace(/\/+$/, '');
+      const parts = rest.split('/').filter(Boolean);
+      let acc = 'phone://storage';
+      for (const part of parts) {
+        acc = `${acc}/${part}`;
+        crumbs.push({ label: part, path: acc });
+      }
+    }
+    return crumbs;
+  }
 
   const normalized = p.replace(/\//g, '\\').replace(/\\+$/, '');
   if (!normalized) return [];
@@ -127,6 +172,10 @@ export function getPathBreadcrumbs(p: string): { label: string; path: string }[]
 }
 
 export function joinWinPath(base: string, child: string): string {
+  if (base.startsWith('phone://')) {
+    if (base === 'phone://downloads') return `phone://storage/Download/${child}`;
+    return `${base.replace(/\/+$/, '')}/${child}`;
+  }
   if (base.endsWith('\\') || base.endsWith('/')) {
     return `${base}${child}`;
   }
@@ -155,6 +204,33 @@ export function isZipInspectable(ext: string): boolean {
 
 export function isOfficePreviewable(ext: string): boolean {
   return ['docx', 'xlsx', 'pptx', 'odt', 'epub', 'rtf'].includes(ext);
+}
+
+export const CONVERTIBLE_WORD_EXTS = new Set([
+  'docx',
+  'doc',
+  'rtf',
+  'odt',
+  'txt',
+  'md',
+  'markdown',
+  'html',
+  'htm',
+  'mht',
+  'xml',
+  'pdf',
+]);
+
+export const CONVERTIBLE_EXCEL_EXTS = new Set(['xlsx', 'xls', 'csv', 'ods']);
+export const CONVERTIBLE_PPT_EXTS = new Set(['pptx', 'ppt', 'odp']);
+
+export function isConvertibleDocument(ext: string): boolean {
+  const e = ext.toLowerCase();
+  return (
+    CONVERTIBLE_WORD_EXTS.has(e) ||
+    CONVERTIBLE_EXCEL_EXTS.has(e) ||
+    CONVERTIBLE_PPT_EXTS.has(e)
+  );
 }
 
 export function isExecutableInspectable(ext: string): boolean {

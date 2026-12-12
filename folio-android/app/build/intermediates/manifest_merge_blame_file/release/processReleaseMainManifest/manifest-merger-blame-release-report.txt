@@ -1,0 +1,365 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.folio.companion"
+4    android:versionCode="7"
+5    android:versionName="1.4.1" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="34" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:5:5-67
+11-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:5:22-64
+12    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+12-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:6:5-79
+12-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:6:22-76
+13    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+13-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:7:5-76
+13-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:7:22-73
+14    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+14-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:8:5-77
+14-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:8:22-74
+15    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+15-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:9:5-87
+15-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:9:22-84
+16    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+16-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:10:5-77
+16-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:10:22-74
+17    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+17-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:11:5-81
+17-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:11:22-78
+18    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+18-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:12:5-95
+18-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:12:22-92
+19    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+19-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:13:5-83
+19-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:13:22-80
+20    <uses-permission android:name="android.permission.WAKE_LOCK" />
+20-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:14:5-68
+20-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:14:22-65
+21    <uses-permission
+21-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:15:5-107
+22        android:name="android.permission.READ_EXTERNAL_STORAGE"
+22-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:15:22-77
+23        android:maxSdkVersion="32" />
+23-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:15:78-104
+24    <uses-permission
+24-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:16:5-108
+25        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+25-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:16:22-78
+26        android:maxSdkVersion="29" />
+26-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:16:79-105
+27    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+27-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:17:5-76
+27-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:17:22-73
+28    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+28-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:18:5-75
+28-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:18:22-72
+29    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+29-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:19:5-75
+29-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:19:22-72
+30    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+30-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:20:5-22:40
+30-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:21:9-66
+31    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+31-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:23:5-25:53
+31-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:24:9-61
+32
+33    <permission
+33-->[androidx.core:core:1.13.1] C:\Users\elias\.gradle\caches\transforms-4\8e0a0bff2d388b6446750efdf4a5758f\transformed\core-1.13.1\AndroidManifest.xml:22:5-24:47
+34        android:name="com.folio.companion.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+34-->[androidx.core:core:1.13.1] C:\Users\elias\.gradle\caches\transforms-4\8e0a0bff2d388b6446750efdf4a5758f\transformed\core-1.13.1\AndroidManifest.xml:23:9-81
+35        android:protectionLevel="signature" />
+35-->[androidx.core:core:1.13.1] C:\Users\elias\.gradle\caches\transforms-4\8e0a0bff2d388b6446750efdf4a5758f\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
+36
+37    <uses-permission android:name="com.folio.companion.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+37-->[androidx.core:core:1.13.1] C:\Users\elias\.gradle\caches\transforms-4\8e0a0bff2d388b6446750efdf4a5758f\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
+37-->[androidx.core:core:1.13.1] C:\Users\elias\.gradle\caches\transforms-4\8e0a0bff2d388b6446750efdf4a5758f\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
+38
+39    <application
+39-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:27:5-137:19
+40        android:allowBackup="false"
+40-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:28:9-36
+41        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+41-->[androidx.core:core:1.13.1] C:\Users\elias\.gradle\caches\transforms-4\8e0a0bff2d388b6446750efdf4a5758f\transformed\core-1.13.1\AndroidManifest.xml:28:18-86
+42        android:extractNativeLibs="false"
+43        android:icon="@mipmap/ic_launcher"
+43-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:29:9-43
+44        android:label="Folio"
+44-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:31:9-30
+45        android:requestLegacyExternalStorage="true"
+45-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:33:9-52
+46        android:roundIcon="@mipmap/ic_launcher_round"
+46-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:30:9-54
+47        android:supportsRtl="true"
+47-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:32:9-35
+48        android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
+48-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:35:9-68
+49        android:usesCleartextTraffic="true" >
+49-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:34:9-44
+50        <activity
+50-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:37:9-55:20
+51            android:name="com.folio.companion.MainActivity"
+51-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:38:13-41
+52            android:exported="true"
+52-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:39:13-36
+53            android:launchMode="singleTop" >
+53-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:40:13-43
+54            <intent-filter>
+54-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:41:13-44:29
+55                <action android:name="android.intent.action.MAIN" />
+55-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:42:17-69
+55-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:42:25-66
+56
+57                <category android:name="android.intent.category.LAUNCHER" />
+57-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:43:17-77
+57-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:43:27-74
+58            </intent-filter>
+59            <intent-filter>
+59-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:45:13-49:29
+60                <action android:name="android.intent.action.SEND" />
+60-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:46:17-69
+60-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:46:25-66
+61
+62                <category android:name="android.intent.category.DEFAULT" />
+62-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:47:17-76
+62-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:47:27-73
+63
+64                <data android:mimeType="*/*" />
+64-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:48:17-48
+64-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:48:23-45
+65            </intent-filter>
+66            <intent-filter>
+66-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:50:13-54:29
+67                <action android:name="android.intent.action.SEND_MULTIPLE" />
+67-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:51:17-78
+67-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:51:25-75
+68
+69                <category android:name="android.intent.category.DEFAULT" />
+69-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:47:17-76
+69-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:47:27-73
+70
+71                <data android:mimeType="*/*" />
+71-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:48:17-48
+71-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:48:23-45
+72            </intent-filter>
+73        </activity>
+74
+75        <activity-alias
+75-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:57:9-70:26
+76            android:name="com.folio.companion.CopyToPcActivity"
+76-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:58:13-45
+77            android:enabled="true"
+77-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:59:13-35
+78            android:exported="true"
+78-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:60:13-36
+79            android:label="@string/copy_to_pc"
+79-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:61:13-47
+80            android:targetActivity="com.folio.companion.MainActivity" >
+80-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:62:13-51
+81            <intent-filter
+81-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:63:13-69:29
+82                android:label="@string/copy_to_pc"
+82-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:64:17-51
+83                android:priority="999" >
+83-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:65:17-39
+84                <action android:name="android.intent.action.PROCESS_TEXT" />
+84-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:66:17-77
+84-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:66:25-74
+85
+86                <category android:name="android.intent.category.DEFAULT" />
+86-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:47:17-76
+86-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:47:27-73
+87
+88                <data android:mimeType="text/plain" />
+88-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:48:17-48
+88-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:48:23-45
+89            </intent-filter>
+90        </activity-alias>
+91
+92        <activity
+92-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:72:9-78:75
+93            android:name="com.folio.companion.ClipboardPushActivity"
+93-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:73:13-50
+94            android:excludeFromRecents="true"
+94-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:74:13-46
+95            android:exported="false"
+95-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:75:13-37
+96            android:noHistory="true"
+96-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:76:13-37
+97            android:taskAffinity=""
+97-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:77:13-36
+98            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+98-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:78:13-72
+99
+100        <provider
+101            android:name="androidx.core.content.FileProvider"
+101-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:81:13-62
+102            android:authorities="com.folio.companion.fileprovider"
+102-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:82:13-64
+103            android:exported="false"
+103-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:83:13-37
+104            android:grantUriPermissions="true" >
+104-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:84:13-47
+105            <meta-data
+105-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:85:13-87:54
+106                android:name="android.support.FILE_PROVIDER_PATHS"
+106-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:86:17-67
+107                android:resource="@xml/file_paths" />
+107-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:87:17-51
+108        </provider>
+109
+110        <service
+110-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:90:9-94:56
+111            android:name="com.folio.companion.FolioDriveService"
+111-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:91:13-46
+112            android:enabled="true"
+112-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:92:13-35
+113            android:exported="false"
+113-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:93:13-37
+114            android:foregroundServiceType="dataSync" />
+114-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:94:13-53
+115        <service
+115-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:96:9-105:19
+116            android:name="com.folio.companion.FolioTileService"
+116-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:97:13-45
+117            android:exported="true"
+117-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:98:13-36
+118            android:icon="@drawable/ic_qs_folio_drive"
+118-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:99:13-55
+119            android:label="Folio Phone Drive"
+119-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:100:13-46
+120            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
+120-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:101:13-77
+121            <intent-filter>
+121-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:102:13-104:29
+122                <action android:name="android.service.quicksettings.action.QS_TILE" />
+122-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:103:17-87
+122-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:103:25-84
+123            </intent-filter>
+124        </service>
+125        <service
+125-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:107:9-116:19
+126            android:name="com.folio.companion.ClipboardTileService"
+126-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:108:13-49
+127            android:exported="true"
+127-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:109:13-36
+128            android:icon="@drawable/ic_qs_copy_to_pc"
+128-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:110:13-54
+129            android:label="Copy to PC"
+129-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:111:13-39
+130            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
+130-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:112:13-77
+131            <intent-filter>
+131-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:102:13-104:29
+132                <action android:name="android.service.quicksettings.action.QS_TILE" />
+132-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:103:17-87
+132-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:103:25-84
+133            </intent-filter>
+134        </service>
+135        <service
+135-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:118:9-126:19
+136            android:name="com.folio.companion.FolioNotificationListenerService"
+136-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:119:13-61
+137            android:exported="true"
+137-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:120:13-36
+138            android:label="Folio Notification Bridge"
+138-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:121:13-54
+139            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
+139-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:122:13-87
+140            <intent-filter>
+140-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:123:13-125:29
+141                <action android:name="android.service.notification.NotificationListenerService" />
+141-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:124:17-99
+141-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:124:25-96
+142            </intent-filter>
+143        </service>
+144
+145        <receiver
+145-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:128:9-136:20
+146            android:name="com.folio.companion.BootReceiver"
+146-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:129:13-41
+147            android:enabled="true"
+147-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:130:13-35
+148            android:exported="true" >
+148-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:131:13-36
+149            <intent-filter>
+149-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:132:13-135:29
+150                <action android:name="android.intent.action.BOOT_COMPLETED" />
+150-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:133:17-79
+150-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:133:25-76
+151                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+151-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:134:17-84
+151-->C:\Antigravity\File Manager\folio-android\app\src\main\AndroidManifest.xml:134:25-81
+152            </intent-filter>
+153        </receiver>
+154
+155        <provider
+155-->[androidx.emoji2:emoji2:1.3.0] C:\Users\elias\.gradle\caches\transforms-4\192474c036ec43764acdf6f3e34ae042\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+156            android:name="androidx.startup.InitializationProvider"
+156-->[androidx.emoji2:emoji2:1.3.0] C:\Users\elias\.gradle\caches\transforms-4\192474c036ec43764acdf6f3e34ae042\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+157            android:authorities="com.folio.companion.androidx-startup"
+157-->[androidx.emoji2:emoji2:1.3.0] C:\Users\elias\.gradle\caches\transforms-4\192474c036ec43764acdf6f3e34ae042\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+158            android:exported="false" >
+158-->[androidx.emoji2:emoji2:1.3.0] C:\Users\elias\.gradle\caches\transforms-4\192474c036ec43764acdf6f3e34ae042\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+159            <meta-data
+159-->[androidx.emoji2:emoji2:1.3.0] C:\Users\elias\.gradle\caches\transforms-4\192474c036ec43764acdf6f3e34ae042\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+160                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+160-->[androidx.emoji2:emoji2:1.3.0] C:\Users\elias\.gradle\caches\transforms-4\192474c036ec43764acdf6f3e34ae042\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+161                android:value="androidx.startup" />
+161-->[androidx.emoji2:emoji2:1.3.0] C:\Users\elias\.gradle\caches\transforms-4\192474c036ec43764acdf6f3e34ae042\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+162            <meta-data
+162-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\elias\.gradle\caches\transforms-4\44d9374c2fc79a1ce870385ec114cea5\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:29:13-31:52
+163                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+163-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\elias\.gradle\caches\transforms-4\44d9374c2fc79a1ce870385ec114cea5\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:30:17-78
+164                android:value="androidx.startup" />
+164-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\elias\.gradle\caches\transforms-4\44d9374c2fc79a1ce870385ec114cea5\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:31:17-49
+165            <meta-data
+165-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+166                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+166-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+167                android:value="androidx.startup" />
+167-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+168        </provider>
+169
+170        <receiver
+170-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+171            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+171-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+172            android:directBootAware="false"
+172-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+173            android:enabled="true"
+173-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+174            android:exported="true"
+174-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+175            android:permission="android.permission.DUMP" >
+175-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+176            <intent-filter>
+176-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+177                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+177-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+177-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+178            </intent-filter>
+179            <intent-filter>
+179-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+180                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+180-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+180-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+181            </intent-filter>
+182            <intent-filter>
+182-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+183                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+183-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+183-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+184            </intent-filter>
+185            <intent-filter>
+185-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+186                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+186-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+186-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\elias\.gradle\caches\transforms-4\4e16cc280eaa0a1f5277c41379c36ea2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+187            </intent-filter>
+188        </receiver>
+189    </application>
+190
+191</manifest>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -50,6 +50,8 @@ import { FileIcon, FluentFolderIcon } from './FileIcon';
 
 interface QuickLookModalProps {
   entry: FileEntry | null;
+  prevEntry?: FileEntry | null;
+  nextEntry?: FileEntry | null;
   currentIndex: number;
   totalCount: number;
   isPinned: boolean;
@@ -185,6 +187,8 @@ const MarkdownRenderer: React.FC<{ content: string }> = ({ content }) => {
 
 export const QuickLookModal: React.FC<QuickLookModalProps> = ({
   entry,
+  prevEntry,
+  nextEntry,
   currentIndex,
   totalCount,
   isPinned,
@@ -220,6 +224,13 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
   const [imgDimensions, setImgDimensions] = useState<{ w: number; h: number } | null>(null);
   const [imgZoom, setImgZoom] = useState(1);
   const [imgRotate, setImgRotate] = useState(0);
+  const [imgPan, setImgPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [imgPanStart, setImgPanStart] = useState<{ x: number; y: number; px: number; py: number } | null>(null);
+  const [imgFullReady, setImgFullReady] = useState(false);
+  const [imgFallbackThumb, setImgFallbackThumb] = useState(false);
+  const [imgRetryNonce, setImgRetryNonce] = useState(0);
+  const imgDidDragRef = useRef(false);
+  const touchSwipeRef = useRef<{ x: number; y: number } | null>(null);
   const [checkerBg, setCheckerBg] = useState(false);
   const [richMode, setRichMode] = useState(true);
   const [wordWrap, setWordWrap] = useState(true);
@@ -257,6 +268,12 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
     setImgDimensions(null);
     setImgZoom(1);
     setImgRotate(0);
+    setImgPan({ x: 0, y: 0 });
+    setImgPanStart(null);
+    setImgFullReady(false);
+    setImgFallbackThumb(false);
+    setImgRetryNonce(0);
+    imgDidDragRef.current = false;
     setCheckerBg(false);
     setRichMode(true);
     setShowAllLines(false);
@@ -275,7 +292,7 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
     } else if (isFontPreviewable(ext)) {
       setLoading(true);
       const family = `VeloFontPreview_${Date.now()}`;
-      const face = new FontFace(family, `url("${api.toAssetUrl(active.path)}")`);
+      const face = new FontFace(family, `url("${api.toAssetUrl(active.path, true)}")`);
       face
         .load()
         .then((loaded) => {
@@ -364,10 +381,54 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
     return zipData.filter((z) => z.name.toLowerCase().includes(q));
   }, [zipData, zipFilter]);
 
+  // Preload adjacent local images for instant 0ms stepping (MUST be before early return!)
+  useEffect(() => {
+    if (!entry) return;
+    for (const adj of [prevEntry, nextEntry]) {
+      if (adj && !adj.isDir && isImagePreviewable(adj.extension.toLowerCase())) {
+        const pre = new window.Image();
+        pre.src = api.toAssetUrl(adj.path, !adj.path.startsWith('phone://'));
+      }
+    }
+  }, [entry, prevEntry, nextEntry]);
+
+  // Image keyboard shortcuts inside QuickLook (+, -, 0, r)
+  useEffect(() => {
+    if (!entry || !isImagePreviewable(entry.extension.toLowerCase())) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        setImgZoom((z) => Math.min(5, Number((z + 0.25).toFixed(2))));
+      } else if (e.key === '-') {
+        e.preventDefault();
+        setImgZoom((z) => {
+          const next = Math.max(0.25, Number((z - 0.25).toFixed(2)));
+          if (next <= 1) setImgPan({ x: 0, y: 0 });
+          return next;
+        });
+      } else if (e.key === '0') {
+        e.preventDefault();
+        setImgZoom(1);
+        setImgPan({ x: 0, y: 0 });
+      } else if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        setImgRotate((r) => (r + 90) % 360);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [entry]);
+
   if (!active) return null;
 
   const ext = active.extension.toLowerCase();
-  const assetUrl = api.toAssetUrl(active.path);
+  const baseAssetUrl = api.toAssetUrl(active.path, true);
+  const assetUrl =
+    imgRetryNonce > 0 && active.path.startsWith('phone://')
+      ? `${baseAssetUrl}&r=${imgRetryNonce}`
+      : baseAssetUrl;
   const isImg = !active.isDir && isImagePreviewable(ext);
   const isVid = !active.isDir && isVideoPreviewable(ext);
   const isAud = !active.isDir && isAudioPreviewable(ext);
@@ -377,6 +438,26 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
   const isCsv = !active.isDir && isCsvFile(ext);
   const isHtml = !active.isDir && isHtmlFile(ext);
   const hasRichToggle = Boolean(textData && (isMd || isCsv || isHtml));
+
+  const copyImageToClipboard = async () => {
+    try {
+      const imgEl = document.getElementById('ql-main-img') as HTMLImageElement | null;
+      if (!imgEl || !imgEl.complete || imgEl.naturalWidth === 0) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = imgEl.naturalWidth;
+      canvas.height = imgEl.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(imgEl, 0, 0);
+      const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
+      if (blob) {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        onToast('Copied image to clipboard');
+      }
+    } catch {
+      onToast('Could not copy image to clipboard');
+    }
+  };
 
   const codeLines = textData ? formattedCode.split(/\r?\n/) : [];
 
@@ -408,63 +489,87 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
       <div className={`ql-window ${closing ? 'closing' : ''}`} onClick={(e) => e.stopPropagation()}>
         <div className="ql-header">
           <div className="ql-title-group">
-            <FileIcon
-              category={active.category}
-              extension={active.extension}
-              path={active.path}
-              isDir={active.isDir}
-              size={20}
-            />
-            <span className="ql-title" title={active.path}>
-              {active.name}
-            </span>
-            <span className="ql-meta">
-              {active.isDir ? 'Folder' : formatBytes(active.size)}
-              {imgDimensions ? ` · ${imgDimensions.w} × ${imgDimensions.h}` : ''}
-              {' · '}
-              {formatDate(active.modifiedMs)}
-            </span>
+            <div className="ql-title-icon">
+              <FileIcon
+                category={active.category}
+                extension={active.extension}
+                path={active.path}
+                isDir={active.isDir}
+                size={20}
+              />
+            </div>
+            <div className="ql-title-stack">
+              <span className="ql-title" title={active.path}>
+                {active.name}
+              </span>
+              <div className="ql-meta-pills">
+                <span className="ql-meta-chip">
+                  {active.isDir ? 'Folder' : formatBytes(active.size)}
+                </span>
+                {imgDimensions && (
+                  <span className="ql-meta-chip">
+                    {imgDimensions.w} × {imgDimensions.h}
+                  </span>
+                )}
+                <span className="ql-meta-chip">{formatDate(active.modifiedMs)}</span>
+              </div>
+            </div>
           </div>
 
           <div className="ql-actions">
             {isImg && (
-              <>
+              <div className="ql-seg-group">
                 <button
-                  className="ql-btn"
-                  onClick={() => setImgZoom((z) => Math.max(0.25, Number((z - 0.25).toFixed(2))))}
+                  className="ql-seg-btn"
+                  onClick={() =>
+                    setImgZoom((z) => {
+                      const next = Math.max(0.25, Number((z - 0.25).toFixed(2)));
+                      if (next <= 1) setImgPan({ x: 0, y: 0 });
+                      return next;
+                    })
+                  }
                   title="Zoom out"
                 >
                   <ZoomOut size={14} />
                 </button>
                 <button
-                  className="ql-btn"
-                  onClick={() => setImgZoom((z) => (z === 1 ? 1.75 : 1))}
-                  title="Reset zoom"
+                  className="ql-seg-btn ql-zoom-pct"
+                  onClick={() => {
+                    setImgZoom((z) => {
+                      if (z !== 1) {
+                        setImgPan({ x: 0, y: 0 });
+                        return 1;
+                      }
+                      return 2;
+                    });
+                  }}
+                  title="Toggle 100% / 200%"
                 >
                   <span>{Math.round(imgZoom * 100)}%</span>
                 </button>
                 <button
-                  className="ql-btn"
-                  onClick={() => setImgZoom((z) => Math.min(4, Number((z + 0.25).toFixed(2))))}
+                  className="ql-seg-btn"
+                  onClick={() => setImgZoom((z) => Math.min(5, Number((z + 0.25).toFixed(2))))}
                   title="Zoom in"
                 >
                   <ZoomIn size={14} />
                 </button>
+                <div className="ql-seg-div" />
                 <button
-                  className="ql-btn"
+                  className="ql-seg-btn"
                   onClick={() => setImgRotate((r) => (r + 90) % 360)}
                   title="Rotate 90°"
                 >
                   <RotateCw size={14} />
                 </button>
                 <button
-                  className={`ql-btn ${checkerBg ? 'primary' : ''}`}
+                  className={`ql-seg-btn ${checkerBg ? 'active' : ''}`}
                   onClick={() => setCheckerBg((c) => !c)}
                   title="Toggle transparency grid"
                 >
                   <Grid size={14} />
                 </button>
-              </>
+              </div>
             )}
 
             {hasRichToggle && (
@@ -490,6 +595,12 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
 
             {(textData || (officeData && officeData.paragraphs.length > 0)) && (
               <button className="ql-btn" onClick={copyText} title="Copy text">
+                <Copy size={14} />
+              </button>
+            )}
+
+            {isImg && (
+              <button className="ql-btn" onClick={copyImageToClipboard} title="Copy image to clipboard">
                 <Copy size={14} />
               </button>
             )}
@@ -528,7 +639,7 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
             </button>
 
             <button
-              className="ql-btn primary"
+              className="ql-btn accent"
               onClick={() => onOpenExternal(active)}
               title="Open with default app (Enter)"
             >
@@ -536,19 +647,60 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
               <span>Open</span>
             </button>
 
-            <button className="ql-btn" onClick={onPrev} title="Previous file (← / ↑)">
-              <ChevronLeft size={15} />
-            </button>
-            <button className="ql-btn" onClick={onNext} title="Next file (→ / ↓)">
-              <ChevronRight size={15} />
-            </button>
-            <button className="ql-btn close" onClick={onClose} title="Close (Space / Esc)">
+            <button className="ql-btn close-circle" onClick={onClose} title="Close (Space / Esc)">
               <X size={15} />
             </button>
           </div>
         </div>
 
-        <div key={active.path} className="ql-body ql-stage-anim">
+        <div
+          key={active.path}
+          className="ql-body ql-stage-anim"
+          onTouchStart={(e) => {
+            if (e.touches.length === 1 && imgZoom <= 1) {
+              touchSwipeRef.current = {
+                x: e.touches[0].clientX,
+                y: e.touches[0].clientY,
+              };
+            } else {
+              touchSwipeRef.current = null;
+            }
+          }}
+          onTouchEnd={(e) => {
+            if (
+              touchSwipeRef.current &&
+              totalCount > 1 &&
+              imgZoom <= 1 &&
+              e.changedTouches.length === 1
+            ) {
+              const dx = e.changedTouches[0].clientX - touchSwipeRef.current.x;
+              const dy = e.changedTouches[0].clientY - touchSwipeRef.current.y;
+              if (Math.abs(dx) > 52 && Math.abs(dy) < 48) {
+                if (dx < 0) onNext();
+                else onPrev();
+              }
+            }
+            touchSwipeRef.current = null;
+          }}
+        >
+          {totalCount > 1 && (
+            <>
+              <button
+                className="ql-edge-nav left"
+                onClick={onPrev}
+                title="Previous file (←)"
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button
+                className="ql-edge-nav right"
+                onClick={onNext}
+                title="Next file (→)"
+              >
+                <ChevronRight size={20} />
+              </button>
+            </>
+          )}
           {isImg && (
             <div
               className={`ql-image-stage ${imgZoom > 1 ? 'zoomed' : ''} ${
@@ -556,20 +708,102 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
               }`}
               onWheel={(e) => {
                 e.preventDefault();
-                const delta = e.deltaY < 0 ? 0.2 : -0.2;
-                setImgZoom((z) => Math.max(0.25, Math.min(4, Number((z + delta).toFixed(2)))));
+                const delta = e.deltaY < 0 ? 0.25 : -0.25;
+                setImgZoom((z) => {
+                  const next = Math.max(0.25, Math.min(5, Number((z + delta).toFixed(2))));
+                  if (next <= 1) setImgPan({ x: 0, y: 0 });
+                  return next;
+                });
               }}
+              onMouseDown={(e) => {
+                if (imgZoom > 1 && e.button === 0) {
+                  imgDidDragRef.current = false;
+                  setImgPanStart({ x: e.clientX, y: e.clientY, px: imgPan.x, py: imgPan.y });
+                }
+              }}
+              onMouseMove={(e) => {
+                if (imgPanStart) {
+                  const dx = e.clientX - imgPanStart.x;
+                  const dy = e.clientY - imgPanStart.y;
+                  if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                    imgDidDragRef.current = true;
+                  }
+                  setImgPan({
+                    x: imgPanStart.px + dx,
+                    y: imgPanStart.py + dy,
+                  });
+                }
+              }}
+              onMouseUp={() => setImgPanStart(null)}
+              onMouseLeave={() => setImgPanStart(null)}
             >
+              {active.path.startsWith('phone://') && !imgFullReady && !imgFallbackThumb && (
+                <>
+                  <img
+                    src={api.toAssetUrl(active.path, false)}
+                    alt={active.name}
+                    className="ql-img-blur-preview"
+                    style={{
+                      transform: `translate(${imgPan.x}px, ${imgPan.y}px) scale(${imgZoom}) rotate(${imgRotate}deg)`,
+                    }}
+                  />
+                  <div className="ql-hd-pill">
+                    <div className="spinner" style={{ width: 12, height: 12 }} />
+                    <span>Streaming full resolution from phone...</span>
+                  </div>
+                </>
+              )}
+              {active.path.startsWith('phone://') && imgFallbackThumb && (
+                <div className="ql-hd-pill warn">
+                  <span>Cached preview (Phone offline)</span>
+                  <button
+                    className="ql-retry-hd-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setImgFallbackThumb(false);
+                      setImgFullReady(false);
+                      setImgRetryNonce((n) => n + 1);
+                    }}
+                  >
+                    Retry HD
+                  </button>
+                </div>
+              )}
               <img
-                src={assetUrl}
+                id="ql-main-img"
+                src={imgFallbackThumb ? api.toAssetUrl(active.path, false) : assetUrl}
                 alt={active.name}
+                className={imgFallbackThumb ? 'ql-img-fit-fallback' : ''}
+                draggable={false}
                 style={{
-                  transform: `scale(${imgZoom}) rotate(${imgRotate}deg)`,
+                  transform: `translate(${imgPan.x}px, ${imgPan.y}px) scale(${imgZoom}) rotate(${imgRotate}deg)`,
+                  opacity: active.path.startsWith('phone://') && !imgFullReady && !imgFallbackThumb ? 0 : 1,
+                  transition: imgPanStart ? 'opacity 0.18s ease' : 'opacity 0.18s ease, transform 0.12s ease-out',
+                  cursor: imgZoom > 1 ? (imgPanStart ? 'grabbing' : 'grab') : 'zoom-in',
                 }}
-                onClick={() => setImgZoom((z) => (z === 1 ? 1.75 : 1))}
+                onClick={() => {
+                  if (imgDidDragRef.current) {
+                    imgDidDragRef.current = false;
+                    return;
+                  }
+                  setImgZoom((z) => {
+                    if (z > 1) {
+                      setImgPan({ x: 0, y: 0 });
+                      return 1;
+                    }
+                    return 2;
+                  });
+                }}
                 onLoad={(e) => {
                   const el = e.currentTarget;
+                  setImgFullReady(true);
                   setImgDimensions({ w: el.naturalWidth, h: el.naturalHeight });
+                }}
+                onError={() => {
+                  if (!imgFallbackThumb && active.path.startsWith('phone://')) {
+                    setImgFallbackThumb(true);
+                    setImgFullReady(true);
+                  }
                 }}
               />
             </div>
@@ -950,14 +1184,24 @@ export const QuickLookModal: React.FC<QuickLookModalProps> = ({
         </div>
 
         <div className="ql-footer">
-          {totalCount > 0 && currentIndex >= 0 && (
-            <span className="ql-counter">
-              {currentIndex + 1} of {totalCount}
+          <div className="ql-footer-left">
+            {totalCount > 0 && currentIndex >= 0 && (
+              <span className="ql-counter">
+                {currentIndex + 1} / {totalCount.toLocaleString()}
+              </span>
+            )}
+          </div>
+          <div className="ql-footer-hints">
+            <span>
+              <kbd>Space</kbd> Close
             </span>
-          )}
-          <span>Space / Esc to close</span>
-          <span>← → to step through files</span>
-          <span>Enter to open</span>
+            <span>
+              <kbd>←</kbd> <kbd>→</kbd> Step
+            </span>
+            <span>
+              <kbd>Enter</kbd> Open
+            </span>
+          </div>
         </div>
       </div>
     </div>

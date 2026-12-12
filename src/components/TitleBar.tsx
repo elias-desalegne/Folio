@@ -4,7 +4,12 @@ import { Copy, Minus, Plus, Square, X } from 'lucide-react';
 import type { TabState } from '../types';
 import { getPathBasename } from '../utils/format';
 import { FluentFolderIcon } from './FileIcon';
-import { Win11GalleryIcon, Win11HomeIcon, Win11ThisPcIcon } from './Win11Icons';
+import {
+  Win11GalleryIcon,
+  Win11HomeIcon,
+  Win11RecycleBinIcon,
+  Win11ThisPcIcon,
+} from './Win11Icons';
 
 interface TitleBarProps {
   tabs: TabState[];
@@ -63,6 +68,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
                 <Win11HomeIcon size={14} />
               ) : tab.path === 'velo://gallery' ? (
                 <Win11GalleryIcon size={14} />
+              ) : tab.path === 'velo://recycle-bin' ? (
+                <Win11RecycleBinIcon size={14} />
               ) : (
                 <FluentFolderIcon size={14} />
               )}

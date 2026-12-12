@@ -1,10 +1,113 @@
-import React, { useEffect, useState } from 'react';
-import { ChevronDown, HardDrive, Pin, Usb } from 'lucide-react';
+﻿import React, { useEffect, useState } from 'react';
+import { ChevronDown, Pin } from 'lucide-react';
 import type { DriveInfo, FileEntry, NavDirection, QuickAccessItem, UiStyle } from '../types';
 import { api } from '../api';
-import { formatBytes, getPathBasename } from '../utils/format';
-import { FluentFolderIcon } from './FileIcon';
+import { formatBytes, formatDate, getPathBasename, isImagePreviewable } from '../utils/format';
+import { FileIcon, FluentFolderIcon } from './FileIcon';
 import { Win11DriveIcon } from './Win11Icons';
+
+const useItemCount = (path: string) => {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api
+      .listDirectory(path, false)
+      .then((l) => alive && setCount(l.length))
+      .catch(() => alive && setCount(null));
+    return () => {
+      alive = false;
+    };
+  }, [path]);
+  return count;
+};
+
+const FolderCard: React.FC<{
+  path: string;
+  name: string;
+  pinned?: boolean;
+  index: number;
+  onOpen: () => void;
+}> = ({ path, name, pinned, index, onOpen }) => {
+  const count = useItemCount(path);
+  return (
+    <button
+      className="special-folder-card"
+      style={{ animationDelay: `${index * 18}ms` }}
+      title={path}
+      onClick={onOpen}
+    >
+      <FluentFolderIcon size={34} />
+      <div className="special-card-info">
+        <div className="special-card-name">
+          {name} {pinned && <Pin size={10} className="inline-pin" />}
+        </div>
+        <div className="special-card-sub">
+          {count === null ? '\u00A0' : `${count} ${count === 1 ? 'item' : 'items'}`}
+        </div>
+      </div>
+    </button>
+  );
+};
+
+const RecentStrip: React.FC<{
+  downloadsPath?: string;
+  onQuickLook: (entry: FileEntry) => void;
+  onOpenExternal: (entry: FileEntry) => void;
+}> = ({ downloadsPath, onQuickLook, onOpenExternal }) => {
+  const [items, setItems] = useState<FileEntry[] | null>(null);
+
+  useEffect(() => {
+    if (!downloadsPath) return;
+    let alive = true;
+    api
+      .listDirectory(downloadsPath, false)
+      .then((list) => {
+        if (!alive) return;
+        setItems(
+          list
+            .filter((e) => !e.isDir)
+            .sort((a, b) => b.modifiedMs - a.modifiedMs)
+            .slice(0, 8),
+        );
+      })
+      .catch(() => alive && setItems([]));
+    return () => {
+      alive = false;
+    };
+  }, [downloadsPath]);
+
+  if (!downloadsPath || !items || items.length === 0) return null;
+
+  return (
+    <>
+      <div className="special-section-title">Recent downloads</div>
+      <div className="home-recent-grid">
+        {items.map((f, i) => (
+          <button
+            key={f.path}
+            className="home-recent-card"
+            style={{ animationDelay: `${i * 22}ms` }}
+            title={f.name}
+            onClick={() => onQuickLook(f)}
+            onDoubleClick={() => onOpenExternal(f)}
+          >
+            <div className="home-recent-thumb">
+              {isImagePreviewable(f.extension) ? (
+                <img src={api.toAssetUrl(f.path)} alt="" loading="lazy" decoding="async" />
+              ) : (
+                <FileIcon category={f.category} extension={f.extension} path={f.path} size={36} />
+              )}
+            </div>
+            <div className="home-recent-name">{f.name}</div>
+            <div className="home-recent-meta">
+              {formatDate(f.modifiedMs)} Â· {formatBytes(f.size)}
+            </div>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+};
 
 interface SpecialViewsProps {
   mode: 'home' | 'this-pc' | 'gallery';
@@ -50,7 +153,7 @@ export const SpecialViews: React.FC<SpecialViewsProps> = ({
         <div className="file-scroll special-scroll">
           <div key={navKey} className={`nav-stage nav-${navDirection}`}>
             <div className="special-section-title">
-              Gallery — Pictures & Downloads ({galleryImages.length})
+              Gallery â€” Pictures & Downloads ({galleryImages.length})
             </div>
             {loadingGallery ? (
               <div className="empty-state">
@@ -67,7 +170,7 @@ export const SpecialViews: React.FC<SpecialViewsProps> = ({
                     className="gallery-card"
                     onClick={() => onQuickLook(img)}
                     onDoubleClick={() => onOpenExternal(img)}
-                    title={`${img.name} — Click for QuickLook`}
+                    title={`${img.name} â€” Click for QuickLook`}
                   >
                     <img
                       src={api.toAssetUrl(img.path)}
@@ -91,43 +194,33 @@ export const SpecialViews: React.FC<SpecialViewsProps> = ({
   const quickNorms = new Set(quickFolders.map((q) => normalize(q.path)));
   const extraPinned = pinnedPaths.filter((p) => !quickNorms.has(normalize(p)));
 
+  const hour = new Date().getHours();
+  const greeting = hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   return (
     <div className="file-pane active-pane">
       <div className="file-scroll special-scroll">
         <div key={navKey} className={`nav-stage nav-${navDirection}`}>
           {mode === 'home' && (
             <>
-              <div className="special-section-title">Quick Access</div>
+              <header className="home-hero">
+                <div className="home-hero-title">{greeting}</div>
+                <div className="home-hero-sub">{today}</div>
+              </header>
+              <div className="special-section-title">Quick access</div>
               <div className="special-folder-grid">
-                {quickFolders.map((q) => (
-                  <button
-                    key={q.path}
-                    className="special-folder-card"
-                    onClick={() => onNavigate(q.path, 'in')}
-                  >
-                    <FluentFolderIcon size={36} />
-                    <div className="special-card-info">
-                      <div className="special-card-name">{q.name}</div>
-                      <div className="special-card-sub">{q.path}</div>
-                    </div>
-                  </button>
+                {quickFolders.map((q, i) => (
+                  <FolderCard key={q.path} path={q.path} name={q.name} index={i} onOpen={() => onNavigate(q.path, 'in')} />
                 ))}
-                {extraPinned.map((p) => (
-                  <button
-                    key={`pin-${normalize(p)}`}
-                    className="special-folder-card"
-                    onClick={() => onNavigate(p, 'in')}
-                  >
-                    <FluentFolderIcon size={36} />
-                    <div className="special-card-info">
-                      <div className="special-card-name">
-                        {getPathBasename(p)} <Pin size={11} className="inline-pin" />
-                      </div>
-                      <div className="special-card-sub">{p}</div>
-                    </div>
-                  </button>
+                {extraPinned.map((p, i) => (
+                  <FolderCard key={`pin-${normalize(p)}`} path={p} name={getPathBasename(p)} pinned index={quickFolders.length + i} onOpen={() => onNavigate(p, 'in')} />
                 ))}
               </div>
+              <RecentStrip
+                downloadsPath={quickFolders.find((q) => q.name.toLowerCase() === 'downloads')?.path}
+                onQuickLook={onQuickLook}
+                onOpenExternal={onOpenExternal}
+              />
             </>
           )}
 
@@ -153,13 +246,7 @@ export const SpecialViews: React.FC<SpecialViewsProps> = ({
                   onClick={() => onNavigate(d.mountPoint, 'in')}
                 >
                   <div className="special-drive-icon">
-                    {uiStyle === 'classic-explorer' ? (
-                      <Win11DriveIcon size={40} isOsDrive={isOsDrive} />
-                    ) : d.isRemovable ? (
-                      <Usb size={30} />
-                    ) : (
-                      <HardDrive size={30} />
-                    )}
+                    <Win11DriveIcon size={40} isOsDrive={isOsDrive} />
                   </div>
                   <div className="special-drive-body">
                     <div className="special-card-name">{d.name}</div>
@@ -182,3 +269,4 @@ export const SpecialViews: React.FC<SpecialViewsProps> = ({
     </div>
   );
 };
+

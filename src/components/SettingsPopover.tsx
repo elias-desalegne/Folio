@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, FolderCog, Layout, SlidersHorizontal, Sparkles, X } from 'lucide-react';
-import type { UiStyle, UserSettings, WindowEffect } from '../types';
+import { Check, FolderCog, Hand, Layout, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import type { TouchMode, UiStyle, UserSettings, WindowEffect } from '../types';
 import { api } from '../api';
 
 interface SettingsPopoverProps {
@@ -19,20 +19,27 @@ const UI_STYLES: { id: UiStyle; label: string; desc: string }[] = [
   {
     id: 'folio',
     label: 'Folio Modern',
-    desc: 'Cool frosted glass, category pills & quick tools',
+    desc: 'Frosted glass & full Folio tools with Win11 folder continuity',
   },
   {
     id: 'classic-explorer',
-    label: 'Windows 11 Explorer',
-    desc: 'Exact native UI & gold folders (matches browser dialogs)',
+    label: 'Windows 11 Chrome',
+    desc: 'Classic Explorer tab/toolbar framing with all Folio features',
   },
 ];
 
-const EFFECTS: { id: WindowEffect; label: string; desc: string }[] = [
+const EFFECTS: { id: WindowEffect; label: string; desc: string; wide?: boolean }[] = [
+  { id: 'glass', label: 'Clear Glass', desc: 'Full-window luminous frosted glass slab', wide: true },
   { id: 'acrylic', label: 'Acrylic', desc: 'Frosted obsidian glass' },
   { id: 'mica', label: 'Mica', desc: 'Wallpaper-tinted native' },
   { id: 'tabbed', label: 'Mica Alt', desc: 'Deep translucent layer' },
   { id: 'solid', label: 'Solid', desc: 'Crisp matte obsidian' },
+];
+
+const TOUCH_MODES: { id: TouchMode; label: string; desc: string }[] = [
+  { id: 'auto', label: 'Auto', desc: 'Adapts on touch' },
+  { id: 'on', label: 'Touch', desc: 'Larger tap targets' },
+  { id: 'off', label: 'Mouse', desc: 'Compact pointer UI' },
 ];
 
 export const SettingsPopover: React.FC<SettingsPopoverProps> = ({
@@ -49,10 +56,13 @@ export const SettingsPopover: React.FC<SettingsPopoverProps> = ({
   const ref = useRef<HTMLDivElement>(null);
   const [isDefaultFm, setIsDefaultFm] = useState(false);
   const [togglingDefault, setTogglingDefault] = useState(false);
+  const [isStartupBg, setIsStartupBg] = useState(false);
+  const [togglingStartupBg, setTogglingStartupBg] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     api.isDefaultFileManager().then(setIsDefaultFm).catch(() => {});
+    api.isStartupBackgroundEnabled().then(setIsStartupBg).catch(() => {});
   }, [open]);
 
   const handleToggleDefaultFm = async () => {
@@ -108,6 +118,33 @@ export const SettingsPopover: React.FC<SettingsPopoverProps> = ({
 
       <div className="settings-section">
         <div className="settings-label">
+          <Hand size={12} />
+          <span>Touch &amp; Input Mode</span>
+        </div>
+        <div className="settings-touch-grid">
+          {TOUCH_MODES.map((tm) => {
+            const active = (settings.touchMode || 'auto') === tm.id;
+            return (
+              <button
+                key={tm.id}
+                className={`effect-card ${active ? 'active' : ''}`}
+                onClick={() => onUpdateSettings({ touchMode: tm.id })}
+              >
+                <div className="effect-card-top">
+                  <span>{tm.label}</span>
+                  {active && <Check size={12} />}
+                </div>
+                <span className="effect-card-desc">{tm.desc}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="settings-divider" />
+
+      <div className="settings-section">
+        <div className="settings-label">
           <Layout size={12} />
           <span>Interface Style</span>
         </div>
@@ -142,7 +179,7 @@ export const SettingsPopover: React.FC<SettingsPopoverProps> = ({
           {EFFECTS.map((ef) => (
             <button
               key={ef.id}
-              className={`effect-card ${windowEffect === ef.id ? 'active' : ''}`}
+              className={`effect-card ${ef.wide ? 'effect-card-wide' : ''} ${windowEffect === ef.id ? 'active' : ''}`}
               onClick={() => onSelectEffect(ef.id)}
             >
               <div className="effect-card-top">
@@ -163,7 +200,7 @@ export const SettingsPopover: React.FC<SettingsPopoverProps> = ({
           </div>
           <input
             type="range"
-            min={0.08}
+            min={0.00}
             max={0.72}
             step={0.02}
             value={settings.glassOpacity}
@@ -230,8 +267,33 @@ export const SettingsPopover: React.FC<SettingsPopoverProps> = ({
           />
           <span className="fluent-switch" />
         </label>
+        <label className="settings-toggle-row">
+          <span>Always-on Phone Bridge on startup</span>
+          <input
+            type="checkbox"
+            checked={isStartupBg}
+            disabled={togglingStartupBg}
+            onChange={async () => {
+              setTogglingStartupBg(true);
+              try {
+                const next = await api.setStartupBackgroundEnabled(!isStartupBg);
+                setIsStartupBg(next);
+                onToast(
+                  next
+                    ? 'Folio will start silently in the System Tray on Windows login'
+                    : 'Removed Folio from Windows startup'
+                );
+              } catch (e) {
+                onToast(String(e));
+              } finally {
+                setTogglingStartupBg(false);
+              }
+            }}
+          />
+          <span className="fluent-switch" />
+        </label>
         <div className="settings-hint">
-          Opens folders &amp; drives in Folio tabs. Turn off anytime to restore Windows Explorer.
+          Closing Folio minimizes to the System Tray so your phone can send files, sync screenshots, and &ldquo;Copy to PC&rdquo; directly to your Windows clipboard 24/7.
         </div>
       </div>
     </div>

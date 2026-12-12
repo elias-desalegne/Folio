@@ -1,0 +1,852 @@
+/* =============================================================================
+   FOLIO POLISH LAYER — "Windows 11 air, Finder finish"
+   Loaded last. Applies to both UI styles. Glass chrome (Mica shows through
+   titlebar, toolbar and sidebar) around a softly lifted content surface.
+   ============================================================================= */
+
+.app-shell:is(.style-folio, .style-classic-explorer) {
+  /* Type */
+  --text-primary: rgba(255, 255, 255, 0.95);
+  --text-secondary: rgba(235, 240, 248, 0.70);
+  --text-muted: rgba(220, 228, 240, 0.44);
+
+  /* One accent, used sparingly */
+  --accent: #7dd3fc;
+  --accent-indicator: #6cc8ff;
+  --accent-soft: rgba(108, 200, 255, 0.13);
+  --accent-border: rgba(108, 200, 255, 0.55);
+  --accent-glow: rgba(108, 200, 255, 0.22);
+
+  /* Hairlines & surfaces */
+  --border: rgba(255, 255, 255, 0.065);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --hairline-top: rgba(255, 255, 255, 0.07);
+  --surface-1: rgba(255, 255, 255, 0.035);
+  --surface-2: rgba(255, 255, 255, 0.055);
+  --surface-hover: rgba(255, 255, 255, 0.055);
+  --surface-active: rgba(255, 255, 255, 0.085);
+  --surface-elevated: rgba(32, 33, 37, 0.82);
+  --content-surface: rgba(255, 255, 255, 0.028);
+
+  /* Shape & motion */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-std: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 0.12s;
+  --dur-med: 0.2s;
+
+  --shadow-flyout:
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 8px 16px rgba(0, 0, 0, 0.28),
+    0 24px 48px rgba(0, 0, 0, 0.38);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.18);
+
+  --folder-back: #d99a1e;
+  --folder-front-top: #ffe27a;
+  --folder-front-bottom: #f5b72a;
+
+  border-color: rgba(255, 255, 255, 0.09);
+  font-feature-settings: 'ss01', 'cv11';
+  letter-spacing: 0.002em;
+}
+
+/* Glass tint — a touch cooler & deeper so Mica reads as "air", not gray */
+.app-shell:is(.style-folio, .style-classic-explorer).effect-mica {
+  background: rgba(18, 20, 26, calc(var(--glass-alpha) * 0.7));
+}
+.app-shell:is(.style-folio, .style-classic-explorer).effect-acrylic {
+  background: rgba(16, 18, 24, var(--glass-alpha));
+}
+.app-shell:is(.style-folio, .style-classic-explorer).effect-tabbed {
+  background: rgba(18, 20, 26, calc(var(--glass-alpha) * 0.82));
+}
+.app-shell:is(.style-folio, .style-classic-explorer).effect-solid {
+  background: linear-gradient(180deg, #1c1e24 0%, #17191e 100%);
+}
+
+/* ---------------------------------------------------------------- Title bar */
+.app-shell:is(.style-folio, .style-classic-explorer) .titlebar {
+  height: 40px;
+  background: transparent;
+  border-bottom: none;
+  padding-left: 8px;
+}
+
+.app-shell:is(.style-folio, .style-classic-explorer) .tabs-strip {
+  padding: 6px 0 0;
+  gap: 2px;
+  align-items: flex-end;
+}
+
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-item {
+  position: relative;
+  height: 32px;
+  min-width: 150px;
+  max-width: 240px;
+  padding: 0 8px 0 12px;
+  border-radius: 9px 9px 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: var(--text-secondary);
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-item.active {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--hairline-top);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+/* Soft inverted corners so the active tab flows into the toolbar */
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-item.active::before,
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-item.active::before {
+  left: -8px;
+  background: radial-gradient(circle at 0 0, transparent 7.5px, rgba(255, 255, 255, 0.06) 8px);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-item.active::after {
+  right: -8px;
+  background: radial-gradient(circle at 100% 0, transparent 7.5px, rgba(255, 255, 255, 0.06) 8px);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-label {
+  font-size: 12px;
+  font-weight: 500;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-close {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  opacity: 0;
+  transition: opacity var(--dur-fast), background var(--dur-fast);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-item:hover .tab-close,
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-item.active .tab-close {
+  opacity: 0.6;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-close:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.1);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tab-add {
+  width: 30px;
+  height: 28px;
+  border-radius: 7px;
+  margin-bottom: 2px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .win-btn {
+  color: var(--text-secondary);
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .win-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .win-btn.close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+/* ------------------------------------------------------------------ Toolbar */
+.app-shell:is(.style-folio, .style-classic-explorer) .toolbar {
+  height: 48px;
+  gap: 10px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border-top: none;
+  border-bottom: none;
+}
+
+.app-shell:is(.style-folio, .style-classic-explorer) .tool-btn {
+  height: 32px;
+  min-width: 32px;
+  border-radius: 7px;
+  color: var(--text-secondary);
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast), transform 0.1s;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tool-btn:disabled {
+  opacity: 0.22;
+}
+
+.app-shell:is(.style-folio, .style-classic-explorer) .address-bar,
+.app-shell:is(.style-folio, .style-classic-explorer) .search-box {
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.12);
+  transition: background var(--dur-med) var(--ease-std), border-color var(--dur-med), box-shadow var(--dur-med);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .address-bar:hover,
+.app-shell:is(.style-folio, .style-classic-explorer) .search-box:hover {
+  background: rgba(0, 0, 0, 0.2);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .address-bar.editing,
+.app-shell:is(.style-folio, .style-classic-explorer) .search-box:focus-within {
+  background: rgba(10, 12, 16, 0.55);
+  border-color: var(--accent-border);
+  border-bottom-width: 1px;
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .search-box {
+  width: 260px;
+  padding: 0 6px 0 11px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .search-mode-pill {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border-color: transparent;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .search-mode-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .crumb-btn {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .crumb-btn.current {
+  font-weight: 600;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .crumb-sep,
+.app-shell:is(.style-folio, .style-classic-explorer) .crumb-sep-btn {
+  color: rgba(255, 255, 255, 0.28);
+}
+
+/* -------------------------------------------------------------- Command bar */
+.app-shell:is(.style-folio, .style-classic-explorer) .command-bar {
+  height: 46px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border-bottom: none;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cmd-btn {
+  height: 32px;
+  min-width: 34px;
+  padding: 0 9px;
+  border-radius: 7px;
+  color: var(--text-primary);
+  transition: background var(--dur-fast) var(--ease-std), opacity var(--dur-fast), transform 0.1s;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cmd-btn:disabled {
+  opacity: 0.24;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cmd-btn.open,
+.app-shell:is(.style-folio, .style-classic-explorer) .cmd-btn.active {
+  background: var(--surface-active);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cmd-new-icon {
+  color: var(--accent-indicator);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cmd-divider {
+  height: 20px;
+  margin: 0 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cmd-right .cmd-btn {
+  color: var(--text-secondary);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cmd-right .cmd-btn:hover:not(:disabled),
+.app-shell:is(.style-folio, .style-classic-explorer) .cmd-right .cmd-btn.active {
+  color: var(--text-primary);
+}
+
+/* ---------------------------------------------------------------- Workspace */
+/* Chrome stays glass; the content area is a softly lifted sheet */
+.app-shell:is(.style-folio, .style-classic-explorer) .workspace {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.app-shell:is(.style-folio, .style-classic-explorer) .main-area {
+  background: rgba(20, 22, 27, 0.55);
+  border-top: 1px solid var(--hairline-top);
+  border-left: 1px solid var(--hairline-top);
+  border-top-left-radius: 12px;
+  overflow: hidden;
+  box-shadow: -1px -1px 0 rgba(0, 0, 0, 0.12);
+}
+.app-shell.effect-solid:is(.style-folio, .style-classic-explorer) .main-area {
+  background: #1b1d22;
+}
+
+/* ------------------------------------------------------------------ Sidebar */
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar {
+  width: 224px;
+  background: transparent;
+  border-right: none;
+  padding: 10px 8px 14px;
+  gap: 4px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-item {
+  height: 32px;
+  padding: 0 10px;
+  gap: 11px;
+  border-radius: 7px;
+  color: var(--text-secondary);
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-item.active {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-item.active::before {
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  background: var(--accent-indicator);
+  box-shadow: 0 0 8px var(--accent-glow);
+  animation: pillGrow 0.24s var(--ease-out) both;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-label {
+  font-size: 12.5px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-icon {
+  color: rgba(255, 255, 255, 0.78);
+}
+/* Quiet the always-on pin glyphs: reveal on hover only */
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-pin-mark {
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-item:hover .sidebar-pin-mark {
+  opacity: 0.55;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-item:hover .sidebar-pin-mark:hover {
+  opacity: 1;
+  color: var(--accent);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-sep {
+  margin: 6px 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-section-header {
+  padding: 8px 6px 4px 4px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-section-toggle {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-count {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-pin-add {
+  opacity: 0;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: transparent;
+  transition: opacity var(--dur-fast), background var(--dur-fast);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-section-header:hover .sidebar-pin-add,
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-pin-add:focus-visible {
+  opacity: 1;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-drive {
+  border-radius: 7px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .sidebar-drive.tree-child {
+  padding: 6px 10px 7px 28px;
+  border-radius: 7px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .drive-bar-track {
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .drive-bar-fill {
+  border-radius: 99px;
+  background: linear-gradient(90deg, #4fb4f5, #7dd3fc);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .drive-bar-fill.warn {
+  background: linear-gradient(90deg, #f05252, #f98080);
+}
+
+/* ----------------------------------------------------------- Category bar */
+.app-shell:is(.style-folio, .style-classic-explorer) .category-bar {
+  padding: 10px 16px 8px;
+  border-bottom: none;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .category-pills {
+  gap: 4px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cat-pill {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast), border-color var(--dur-fast);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cat-pill:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-primary);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cat-pill.active {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: transparent;
+  color: #121418;
+  font-weight: 600;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cat-pill.active .cat-count {
+  color: rgba(18, 20, 24, 0.55);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cat-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tidy-btn {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  border: 1px solid transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .tidy-btn:hover {
+  background: rgba(108, 200, 255, 0.2);
+}
+
+/* ------------------------------------------------------------ Details view */
+.app-shell:is(.style-folio, .style-classic-explorer) .list-header {
+  height: 34px;
+  padding: 0 22px 0 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .list-header > button {
+  border-right: none;
+  padding-left: 6px;
+  padding-right: 8px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .list-header > button:hover {
+  color: var(--text-primary);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .file-scroll {
+  padding: 6px 12px 24px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .file-row {
+  border-radius: 7px;
+  border: 1px solid transparent;
+  transition: background 0.08s var(--ease-std), border-color 0.08s;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .file-row:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .file-row.selected {
+  background: var(--accent-soft);
+  border-color: rgba(108, 200, 255, 0.28);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .file-row.selected:hover {
+  background: rgba(108, 200, 255, 0.17);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .entry-name {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .cell-muted {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .file-row:hover .cell-muted,
+.app-shell:is(.style-folio, .style-classic-explorer) .file-row.selected .cell-muted {
+  color: var(--text-secondary);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .row-checkbox {
+  border-radius: 5px;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .row-checkbox.checked {
+  background: var(--accent-indicator);
+  border-color: var(--accent-indicator);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .group-header-row {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .group-line {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* --------------------------------------------------------------- Grid view */
+.app-shell:is(.style-folio, .style-classic-explorer) .grid-row {
+  gap: 10px;
+  padding: 4px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .grid-card {
+  padding: 8px 8px 9px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .grid-card:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .grid-card.selected {
+  background: var(--accent-soft);
+  border-color: rgba(108, 200, 255, 0.32);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .grid-thumb-wrap {
+  border-radius: 8px;
+  margin-bottom: 8px;
+  background: transparent;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .grid-thumb {
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 2px 8px rgba(0, 0, 0, 0.28);
+  transition: transform var(--dur-med) var(--ease-out);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .grid-card:hover .grid-thumb {
+  transform: scale(1.02);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .grid-name {
+  font-size: 12px;
+  line-height: 1.32;
+  color: var(--text-primary);
+  word-break: normal;
+  overflow-wrap: anywhere;
+  padding: 0 2px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .grid-ql-btn {
+  border-radius: 7px;
+  background: rgba(20, 22, 27, 0.72);
+  backdrop-filter: blur(12px);
+}
+
+/* ------------------------------------------------------------- Home & PC */
+.app-shell:is(.style-folio, .style-classic-explorer) .special-scroll {
+  padding: 26px 32px 40px;
+}
+.home-hero {
+  margin: 2px 0 26px;
+}
+.home-hero-title {
+  font-family: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+.home-hero-sub {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .special-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 4px 0 12px;
+  letter-spacing: 0.005em;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .special-folder-grid {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin-bottom: 32px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .special-folder-card,
+.app-shell:is(.style-folio, .style-classic-explorer) .special-drive-card {
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  box-shadow: var(--shadow-card);
+  transition:
+    background var(--dur-med) var(--ease-std),
+    border-color var(--dur-med),
+    transform var(--dur-med) var(--ease-out),
+    box-shadow var(--dur-med);
+  animation: cardIn 0.32s var(--ease-out) both;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .special-folder-card:hover,
+.app-shell:is(.style-folio, .style-classic-explorer) .special-drive-card:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .special-folder-card:active,
+.app-shell:is(.style-folio, .style-classic-explorer) .special-drive-card:active {
+  transform: translateY(0) scale(0.985);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .special-card-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .special-card-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .special-drive-grid {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+  margin-bottom: 32px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .special-drive-card {
+  padding: 14px 16px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .drive-bar-track.lg {
+  height: 6px;
+  border-radius: 99px;
+  margin: 2px 0;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .drive-bar-fill {
+  border-radius: 99px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .classic-section-hdr {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.home-recent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 32px;
+}
+.home-recent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 8px 10px;
+  border-radius: 12px;
+  text-align: left;
+  border: 1px solid transparent;
+  transition: background var(--dur-med) var(--ease-std), border-color var(--dur-med);
+  animation: cardIn 0.34s var(--ease-out) both;
+}
+.home-recent-card:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+.home-recent-thumb {
+  height: 96px;
+  border-radius: 9px;
+  margin-bottom: 7px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.home-recent-thumb img:not(.native-file-icon) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s var(--ease-out);
+}
+.home-recent-card:hover .home-recent-thumb img:not(.native-file-icon) {
+  transform: scale(1.04);
+}
+.home-recent-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 2px;
+}
+.home-recent-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-shell:is(.style-folio, .style-classic-explorer) .gallery-card {
+  border-radius: 12px;
+  border-color: rgba(255, 255, 255, 0.05);
+  transition: transform var(--dur-med) var(--ease-out), border-color var(--dur-med), box-shadow var(--dur-med);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .gallery-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* --------------------------------------------------------------- Status bar */
+.app-shell:is(.style-folio, .style-classic-explorer) .statusbar {
+  height: 28px;
+  padding: 0 14px;
+  background: rgba(20, 22, 27, 0.55);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .status-view-btn {
+  border-radius: 6px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .status-view-btn.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* ------------------------------------------------------- Flyouts & menus */
+.app-shell:is(.style-folio, .style-classic-explorer) :is(.ctx-menu, .cmd-menu, .crumb-dropdown, .settings-popover) {
+  border-radius: 12px;
+  padding: 5px;
+  background: var(--surface-elevated);
+  backdrop-filter: blur(40px) saturate(160%);
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: var(--shadow-flyout), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .settings-popover {
+  padding: 16px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) :is(.ctx-item, .cmd-menu-item, .crumb-drop-item) {
+  height: 32px;
+  border-radius: 7px;
+  padding: 0 10px;
+  transition: background 0.06s;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) :is(.ctx-item, .cmd-menu-item):hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) :is(.ctx-sep, .cmd-menu-sep) {
+  margin: 4px 8px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .palette-card {
+  border-radius: 14px;
+  background: var(--surface-elevated);
+  backdrop-filter: blur(40px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: var(--shadow-flyout);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .palette-item.active {
+  background: var(--accent-soft);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .multi-select-bar {
+  border-radius: 14px;
+  padding: 6px 8px 6px 14px;
+  background: var(--surface-elevated);
+  backdrop-filter: blur(40px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: var(--shadow-flyout);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .msb-count {
+  color: var(--accent);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .effect-card {
+  border-radius: 10px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .effect-card.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .settings-toggle-row input:checked + .fluent-switch {
+  background: var(--accent-indicator);
+  border-color: var(--accent-indicator);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .marquee-box {
+  border-radius: 6px;
+  background: rgba(108, 200, 255, 0.12);
+  border-color: rgba(108, 200, 255, 0.6);
+}
+
+/* ------------------------------------------------------------ Focus & a11y */
+.app-shell:is(.style-folio, .style-classic-explorer) :is(button, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-indicator);
+  outline-offset: 1px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) ::selection {
+  background: rgba(108, 200, 255, 0.35);
+}
+
+/* Scrollbars: thin, appear brighter on hover */
+.app-shell:is(.style-folio, .style-classic-explorer) ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border: 2.5px solid transparent;
+  background-clip: content-box;
+}
+
+/* ------------------------------------------------------------------ Motion */
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes pillGrow {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *,
+  .app-shell *::before,
+  .app-shell *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---- Refinement pass 2: lighter sheet, tighter columns ---- */
+.app-shell:is(.style-folio, .style-classic-explorer) .main-area {
+  background: rgba(46, 49, 57, 0.46);
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .statusbar {
+  background: rgba(46, 49, 57, 0.46);
+}
+.app-shell.effect-solid:is(.style-folio, .style-classic-explorer) .main-area {
+  background: #22252b;
+}
+.app-shell:is(.style-folio, .style-classic-explorer) .list-header,
+.app-shell:is(.style-folio, .style-classic-explorer) .file-row {
+  grid-template-columns: 30px minmax(240px, 2.2fr) minmax(130px, 1fr) minmax(110px, 0.8fr) 96px;
+  column-gap: 8px;
+}

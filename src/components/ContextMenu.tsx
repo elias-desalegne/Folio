@@ -5,6 +5,7 @@ import {
   Edit3,
   ExternalLink,
   Eye,
+  FileOutput,
   FolderArchive,
   FolderOpen,
   FolderPlus,
@@ -13,6 +14,7 @@ import {
   Link2,
   Pin,
   Scissors,
+  Smartphone,
   Terminal,
   Trash2,
 } from 'lucide-react';
@@ -23,6 +25,7 @@ interface ContextMenuProps {
   menu: ContextMenuState | null;
   clipboard: ClipboardState | null;
   selectedCount: number;
+  convertibleCount: number;
   isPinned: boolean;
   activeTag: FileTagColor | null;
   onClose: () => void;
@@ -35,6 +38,7 @@ interface ContextMenuProps {
   onRename: (entry: FileEntry) => void;
   onBatchRename: () => void;
   onDuplicate: () => void;
+  onConvertDocs: () => void;
   onCompressZip: () => void;
   onCalcFolderSize: (entry: FileEntry) => void;
   onDelete: (permanent: boolean) => void;
@@ -46,6 +50,8 @@ interface ContextMenuProps {
   onNewFolder: () => void;
   onExtractZip: (entry: FileEntry) => void;
   onProperties: (path: string) => void;
+  phoneName?: string | null;
+  onSendToPhone?: () => void;
   currentPath: string;
 }
 
@@ -53,6 +59,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   menu,
   clipboard,
   selectedCount,
+  convertibleCount,
   isPinned,
   activeTag,
   onClose,
@@ -65,6 +72,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onRename,
   onBatchRename,
   onDuplicate,
+  onConvertDocs,
   onCompressZip,
   onCalcFolderSize,
   onDelete,
@@ -76,6 +84,8 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onNewFolder,
   onExtractZip,
   onProperties,
+  phoneName,
+  onSendToPhone,
   currentPath,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -175,6 +185,18 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             <span>Copy</span>
             <kbd>Ctrl+C</kbd>
           </button>
+          {phoneName && onSendToPhone && !entry.path.startsWith('phone://') && (
+            <button
+              className="ctx-item"
+              onClick={() => {
+                onClose();
+                onSendToPhone();
+              }}
+            >
+              <Smartphone size={14} style={{ color: '#60cdff' }} />
+              <span>Send to {phoneName}</span>
+            </button>
+          )}
           {clipboard && (
             <button
               className="ctx-item"
@@ -225,6 +247,22 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             <span>Duplicate</span>
             <kbd>Ctrl+D</kbd>
           </button>
+          {convertibleCount > 0 && (
+            <button
+              className="ctx-item"
+              onClick={() => {
+                onClose();
+                onConvertDocs();
+              }}
+            >
+              <FileOutput size={14} />
+              <span>
+                {convertibleCount > 1
+                  ? `Convert ${convertibleCount} Documents...`
+                  : 'Convert Document...'}
+              </span>
+            </button>
+          )}
           <button
             className="ctx-item"
             onClick={() => {

@@ -1,0 +1,4 @@
+#Thu Nov 26 00:47:17 KST 2026
+base.0=C\:\\Antigravity\\File Manager\\folio-android\\app\\build\\intermediates\\dex\\release\\minifyReleaseWithR8\\classes.dex
+renamed.0=classes.dex
+path.0=classes.dex

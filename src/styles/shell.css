@@ -1,0 +1,1668 @@
+/* App Shell, TitleBar, Toolbar, CommandBar, Sidebar, StatusBar, ContextMenu, CommandPalette & Settings */
+/* App Shell — Cool-Toned Frosted Glass Translucency */
+.app-shell {
+  --glass-alpha: 0.16;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(210, 228, 250, 0.10);
+  overflow: hidden;
+  transition: opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1), background 0.22s ease;
+}
+
+.app-shell.app-booting {
+  opacity: 0;
+}
+.app-shell.app-ready {
+  opacity: 1;
+}
+
+.app-shell.effect-glass {
+  background: rgba(16, 18, 22, calc(var(--glass-alpha) * 0.40));
+}
+.app-shell.effect-glass .titlebar {
+  background: rgba(0, 0, 0, 0.24);
+  border-bottom: none;
+}
+.app-shell.effect-glass .toolbar {
+  background: rgba(0, 0, 0, 0.14);
+  border-top: none;
+  border-bottom: none;
+}
+.app-shell.effect-glass .command-bar,
+.app-shell.effect-glass .sidebar,
+.app-shell.effect-glass .statusbar,
+.app-shell.effect-glass .category-bar,
+.app-shell.effect-glass .list-header,
+.app-shell.effect-glass .list-header > button {
+  background: transparent;
+  border: none;
+}
+.app-shell.effect-glass .sidebar,
+.app-shell.effect-glass .file-pane,
+.app-shell.effect-glass .command-bar,
+.app-shell.effect-glass .statusbar,
+.app-shell.effect-glass .special-view {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.48), 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.app-shell.effect-acrylic {
+  background: rgba(10, 14, 21, var(--glass-alpha));
+}
+.app-shell.effect-mica {
+  background: rgba(10, 14, 21, calc(var(--glass-alpha) * 0.72));
+}
+.app-shell.effect-tabbed {
+  background: rgba(10, 14, 21, calc(var(--glass-alpha) * 0.85));
+}
+.app-shell.effect-solid {
+  background: #0f131a;
+}
+
+/* TitleBar — Seamless Windows 11 Explorer-style tab bar */
+.titlebar {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 10px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+}
+
+.tabs-strip {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 5px 0 4px;
+}
+.tabs-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tab-item {
+  height: 30px;
+  min-width: 130px;
+  max-width: 230px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 11px;
+  border-radius: 7px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background 0.12s ease, color 0.12s ease;
+  cursor: pointer;
+}
+
+.tab-item:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.tab-item.active {
+  background: rgba(255, 255, 255, 0.085);
+  border-color: rgba(255, 255, 255, 0.075);
+  color: var(--text-primary);
+}
+
+.tab-label {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab-close {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  opacity: 0.5;
+  transition: opacity 0.1s, background 0.1s;
+}
+.tab-close:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.tab-add {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  transition: background 0.12s, color 0.12s;
+  flex-shrink: 0;
+  margin-bottom: 1px;
+}
+.tab-add:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.titlebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 100%;
+}
+
+.tb-chip {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background 0.12s, color 0.12s;
+}
+.tb-chip:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.tb-icon-btn {
+  width: 30px;
+  height: 28px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  transition: background 0.12s, color 0.12s;
+}
+.tb-icon-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.tb-icon-btn.active {
+  background: var(--surface-active);
+  color: var(--text-primary);
+}
+
+.window-controls {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  margin-left: 6px;
+}
+
+.win-btn {
+  width: 46px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  transition: background 0.1s, color 0.1s;
+}
+.win-btn:hover {
+  background: rgba(255, 255, 255, 0.075);
+  color: var(--text-primary);
+}
+.win-btn.close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+/* Toolbar — Clean Windows 11 Explorer navigation bar */
+.toolbar {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.012);
+  flex-shrink: 0;
+}
+
+.nav-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tool-btn {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 7px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  transition: background 0.12s, color 0.12s;
+}
+.tool-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.tool-btn:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+.tool-btn.active {
+  background: var(--surface-active);
+  color: var(--text-primary);
+}
+.tool-btn.pill {
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.address-bar {
+  flex: 1;
+  min-width: 180px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  cursor: text;
+  overflow: hidden;
+  transition: border-color 0.14s, background 0.14s;
+}
+.address-bar:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.address-bar.editing {
+  border-color: var(--accent-border);
+  background: rgba(0, 0, 0, 0.42);
+}
+
+.address-input {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  user-select: text;
+}
+
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.breadcrumbs::-webkit-scrollbar {
+  display: none;
+}
+
+.crumb-sep {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.crumb-btn {
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  transition: background 0.1s, color 0.1s;
+}
+.crumb-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.crumb-btn.current {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.search-box {
+  width: 240px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 10px;
+  transition: border-color 0.14s, background 0.14s;
+}
+.search-box:focus-within {
+  border-color: var(--accent-border);
+  background: rgba(0, 0, 0, 0.42);
+}
+.search-box.recursive {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.search-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.search-icon.spin {
+  color: var(--text-primary);
+  animation: pulse 0.9s infinite ease-in-out;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  user-select: text;
+}
+.search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.search-clear {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+.search-clear:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.search-mode-pill {
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  transition: all 0.12s;
+}
+.search-mode-pill:hover {
+  color: var(--text-primary);
+}
+.search-mode-pill.active {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--text-primary);
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.view-toggle {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 1px;
+  margin-left: 2px;
+}
+.view-toggle .tool-btn {
+  height: 26px;
+  min-width: 28px;
+}
+
+/* Workspace Layout */
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+/* Sidebar — Matches Windows 11 Navigation Pane */
+.sidebar {
+  width: 218px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.07);
+  overflow-y: auto;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-heading {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  padding: 2px 10px 5px;
+}
+
+.sidebar-item {
+  position: relative;
+  height: 32px;
+  width: 100%;
+  padding: 0 10px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  text-align: left;
+  transition: background 0.1s, color 0.1s;
+  cursor: pointer;
+}
+.sidebar-item:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.sidebar-item.active {
+  background: var(--surface-active);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+/* Subtle Windows 11 Fluent left pill indicator */
+.sidebar-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--text-primary);
+}
+
+.sidebar-item.drop-target,
+.sidebar-drive.drop-target {
+  outline: 1px dashed rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-icon {
+  display: flex;
+  align-items: center;
+  color: rgba(255, 255, 255, 0.72);
+  flex-shrink: 0;
+}
+.sidebar-item.active .sidebar-icon {
+  color: var(--text-primary);
+}
+
+.sidebar-label {
+  flex: 1;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-unpin {
+  opacity: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  transition: opacity 0.1s, background 0.1s;
+}
+.sidebar-item.pinned:hover .sidebar-unpin {
+  opacity: 1;
+}
+.sidebar-unpin:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+}
+
+.sidebar-drive {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  color: var(--text-secondary);
+  transition: background 0.1s, color 0.1s;
+}
+.sidebar-drive:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.sidebar-drive.active {
+  background: var(--surface-active);
+  color: var(--text-primary);
+}
+
+.drive-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.drive-bar-track {
+  height: 3.5px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.drive-bar-fill {
+  height: 100%;
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 99px;
+}
+.drive-bar-fill.warn {
+  background: #f87171;
+}
+.drive-meta {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* Main Area */
+.main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+
+/* StatusBar */
+.statusbar {
+  height: 28px;
+  padding: 0 12px;
+  border-top: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.status-left,
+.status-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dot {
+  opacity: 0.4;
+}
+
+.status-badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface-active);
+  color: var(--text-primary);
+  font-size: 10.5px;
+}
+
+.status-clip {
+  color: var(--text-primary);
+}
+
+.statusbar kbd,
+.ctx-item kbd {
+  font-family: inherit;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+}
+
+/* Context Menu — Matches Windows 11 Acrylic Flyout */
+.ctx-menu {
+  position: fixed;
+  z-index: 200;
+  width: 228px;
+  padding: 5px;
+  border-radius: 10px;
+  background: rgba(22, 22, 25, 0.96);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.62);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transform-origin: top left;
+  animation: flyoutPop 0.14s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+
+
+.ctx-item {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  text-align: left;
+  transition: background 0.08s;
+}
+.ctx-item:hover {
+  background: rgba(255, 255, 255, 0.085);
+}
+.ctx-item span {
+  flex: 1;
+}
+.ctx-item.danger {
+  color: var(--danger);
+}
+.ctx-item.danger:hover {
+  background: rgba(248, 113, 113, 0.12);
+}
+.ctx-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 6px;
+}
+
+
+/* Command Palette */
+.palette-backdrop {
+  align-items: start;
+  padding-top: 12vh;
+}
+
+.palette-card {
+  width: min(560px, 92vw);
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  backdrop-filter: blur(26px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+  animation: modalPop 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.palette-input-row {
+  height: 48px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.palette-search-icon {
+  color: var(--text-secondary);
+}
+.palette-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--text-primary);
+  user-select: text;
+}
+.palette-list {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.palette-item {
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: var(--text-primary);
+}
+.palette-item.active {
+  background: var(--surface-active);
+}
+.palette-item-icon {
+  color: var(--text-secondary);
+  display: flex;
+}
+.palette-item-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.palette-item-sub {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.palette-empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* Toast — Raycast / Sonner Pill HUD */
+.toast {
+  position: fixed;
+  bottom: 38px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 420;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(460px, 90vw);
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  background: rgba(16, 20, 29, 0.96);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(210, 228, 250, 0.16);
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  animation: toastSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.toast-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: rgba(124, 196, 250, 0.14);
+  color: var(--accent-indicator);
+}
+
+.toast.toast-error {
+  border-color: rgba(248, 113, 113, 0.34);
+}
+.toast.toast-error .toast-icon {
+  background: rgba(248, 113, 113, 0.16);
+  color: #f87171;
+}
+
+.toast-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toast-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-indicator);
+  background: rgba(124, 196, 250, 0.14);
+  border: 1px solid rgba(124, 196, 250, 0.3);
+  flex-shrink: 0;
+  transition: background 0.12s, transform 0.1s;
+}
+.toast-action-btn:hover {
+  background: rgba(124, 196, 250, 0.24);
+}
+.toast-action-btn:active {
+  transform: scale(0.96);
+}
+
+.toast-close-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: background 0.12s, color 0.12s;
+}
+.toast-close-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+}
+
+
+/* ===== Windows 11 Explorer Command Bar ===== */
+.command-bar {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.01);
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.cmd-left,
+.cmd-right {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cmd-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  margin: 0 5px;
+}
+
+.cmd-dropdown-wrap {
+  position: relative;
+}
+
+.cmd-btn {
+  height: 30px;
+  min-width: 32px;
+  padding: 0 8px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  transition: background 0.1s ease, opacity 0.1s ease;
+}
+.cmd-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.cmd-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.cmd-btn.open,
+.cmd-btn.active {
+  background: var(--surface-active);
+}
+.cmd-new-icon {
+  color: var(--text-secondary);
+}
+.cmd-caret {
+  color: var(--text-muted);
+  margin-left: -2px;
+}
+
+.cmd-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  z-index: 220;
+  min-width: 214px;
+  padding: 5px;
+  border-radius: 10px;
+  background: rgba(22, 22, 25, 0.97);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transform-origin: top left;
+  animation: flyoutPop 0.14s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cmd-menu-item {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  text-align: left;
+}
+.cmd-menu-item:hover {
+  background: rgba(255, 255, 255, 0.085);
+}
+.cmd-menu-item span:not(.cmd-check) {
+  flex: 1;
+}
+.cmd-menu-item kbd {
+  font-family: inherit;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.cmd-check {
+  width: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+}
+.cmd-menu-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 6px;
+}
+.cmd-menu-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 3px 9px 2px;
+}
+
+/* Address bar PC icon */
+.addr-pc-icon {
+  color: var(--text-secondary);
+  margin-right: 2px;
+  flex-shrink: 0;
+}
+
+/* Sidebar Explorer refinements */
+.sidebar-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 2px 10px;
+}
+
+.sidebar-pin-mark {
+  color: var(--text-muted);
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.sidebar-item.tree-parent {
+  padding-left: 4px;
+  gap: 6px;
+}
+
+.tree-chevron {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.tree-chevron:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.sidebar-item.tree-child {
+  padding-left: 28px;
+}
+
+/* Explorer Checkboxes (shown on hover or when selected) */
+.col-check,
+.col-check-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.row-checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.25);
+  display: grid;
+  place-items: center;
+  color: #0b111c;
+  opacity: 0;
+  transition: opacity 0.08s ease, background 0.1s ease, border-color 0.1s ease;
+}
+
+.file-row:hover .row-checkbox,
+.list-header:hover .row-checkbox,
+.grid-card:hover .row-checkbox,
+.row-checkbox.checked {
+  opacity: 1;
+}
+
+.row-checkbox.checked {
+  background: #60cdff;
+  border-color: #60cdff;
+}
+
+.grid-card {
+  position: relative;
+}
+.grid-card.selected {
+  border-color: rgba(96, 205, 255, 0.55);
+}
+.grid-cb {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+}
+
+/* StatusBar Explorer refinements */
+.status-pipe {
+  color: var(--border-strong);
+}
+.status-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-right: 6px;
+}
+.status-view-btns {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.status-view-btn {
+  width: 24px;
+  height: 22px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+.status-view-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.status-view-btn.active {
+  background: var(--surface-active);
+  color: var(--text-primary);
+}
+
+
+/* =========================================================================
+   FLAGSHIP MOTION, NATIVE ICONS, RICH QUICKLOOK & INTUITIVE UX POLISH
+   ========================================================================= */
+
+/* Native extracted Windows icons — crisp & zero pop-in flicker while scrolling */
+.native-file-icon {
+  display: inline-block;
+  image-rendering: -webkit-optimize-contrast;
+}
+
+/* Tactile Fluent micro-press on interactive controls */
+.tool-btn:active:not(:disabled),
+.cmd-btn:active:not(:disabled),
+.cat-pill:active,
+.ql-btn:active,
+.btn-primary:active:not(:disabled),
+.btn-ghost:active,
+.msb-btn:active {
+  transform: scale(0.965);
+}
+
+/* Smooth Preview Pane slide-in */
+.preview-pane {
+  animation: previewSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.preview-fade {
+  animation: qlStageFade 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Address Bar Pin Button & Breadcrumb Sibling Dropdown */
+.breadcrumbs {
+  flex: 1;
+  min-width: 0;
+}
+.crumb-sep-btn {
+  width: 20px;
+  height: 22px;
+  border-radius: 4px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: background 0.1s, color 0.1s, transform 0.12s ease;
+}
+.crumb-sep-btn:hover,
+.crumb-sep-btn.open {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.crumb-sep-btn.open svg {
+  transform: rotate(90deg);
+  transition: transform 0.14s ease;
+}
+
+.addr-pin-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  margin-left: 4px;
+  transition: background 0.12s, color 0.12s, transform 0.12s;
+}
+.addr-pin-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.addr-pin-btn.pinned {
+  color: #60cdff;
+  background: rgba(96, 205, 255, 0.12);
+}
+
+.crumb-dropdown {
+  position: fixed;
+  z-index: 230;
+  width: 220px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 10px;
+  background: rgba(22, 22, 25, 0.97);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transform-origin: top left;
+  animation: flyoutPop 0.14s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.crumb-drop-item {
+  height: 29px;
+  padding: 0 8px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  text-align: left;
+  transition: background 0.08s, color 0.08s;
+}
+.crumb-drop-item:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.crumb-drop-item.active {
+  background: var(--surface-active);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.crumb-drop-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crumb-drop-empty {
+  padding: 10px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Sidebar Pinned Section, Reordering & Drive Bars */
+.sidebar {
+  gap: 8px;
+}
+.sidebar-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 3px 4px;
+}
+.sidebar-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: color 0.1s, background 0.1s;
+}
+.sidebar-section-toggle:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+.sidebar-count {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+}
+.sidebar-pin-add {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #60cdff;
+  background: rgba(96, 205, 255, 0.1);
+  border: 1px solid rgba(96, 205, 255, 0.22);
+  transition: background 0.12s, transform 0.1s;
+}
+.sidebar-pin-add:hover {
+  background: rgba(96, 205, 255, 0.2);
+}
+.sidebar-pin-section {
+  border-radius: 8px;
+  transition: background 0.14s, outline-color 0.14s;
+}
+.sidebar-pin-section.pin-drop-active {
+  background: rgba(96, 205, 255, 0.1);
+  outline: 1px dashed rgba(96, 205, 255, 0.55);
+  padding: 4px;
+}
+.sidebar-pin-empty {
+  padding: 7px 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.sidebar-pin-controls {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.sidebar-item.pinned:hover .sidebar-pin-controls {
+  opacity: 1;
+}
+.sidebar-mini-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  transition: background 0.1s, color 0.1s;
+}
+.sidebar-mini-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+}
+.sidebar-drive.tree-child {
+  padding: 6px 10px 6px 26px;
+}
+
+
+/* Settings Popover (Windows 11 Fluent Flyout) */
+.settings-popover {
+  position: fixed;
+  top: 132px;
+  right: 14px;
+  z-index: 240;
+  width: 310px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(22, 22, 25, 0.97);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transform-origin: top right;
+  animation: flyoutPop 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.settings-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.settings-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.settings-effect-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.effect-card {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background 0.12s, border-color 0.12s;
+}
+.effect-card-wide {
+  grid-column: 1 / -1;
+}
+.effect-card:hover {
+  background: var(--surface-hover);
+}
+.effect-card.active {
+  background: rgba(96, 205, 255, 0.12);
+  border-color: rgba(96, 205, 255, 0.5);
+}
+.effect-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.effect-card-desc {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.settings-slider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.settings-val {
+  font-size: 11.5px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.settings-slider {
+  width: 100%;
+  accent-color: #60cdff;
+  cursor: pointer;
+}
+.settings-divider {
+  height: 1px;
+  background: var(--border);
+}
+.settings-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.settings-toggle-row:hover {
+  color: var(--text-primary);
+}
+.settings-toggle-row input {
+  display: none;
+}
+.fluent-switch {
+  width: 34px;
+  height: 18px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  position: relative;
+  transition: background 0.16s ease, border-color 0.16s ease;
+  flex-shrink: 0;
+}
+.fluent-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.settings-toggle-row input:checked + .fluent-switch {
+  background: #60cdff;
+  border-color: #60cdff;
+}
+.settings-toggle-row input:checked + .fluent-switch::after {
+  transform: translateX(16px);
+  background: #0b111c;
+}
+
+
+/* Windows Integration hint in Settings Popover */
+.settings-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.settings-style-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+
+/* ============================================================================
+ * Settings Touch Mode Grid, Auto-Discovered Phone Pairing & Notification Polish
+ * ============================================================================ */
+
+.settings-touch-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+
+/* ============================================================================
+ * Adaptive Touch-Friendly Mode (.app-shell.touch-mode)
+ * Activates automatically on finger tap (Auto) or manually via Touch toggle
+ * ============================================================================ */
+
+.app-shell.touch-mode .titlebar {
+  height: 44px;
+}
+
+.app-shell.touch-mode .tab-item {
+  height: 34px;
+  padding: 0 12px;
+}
+
+.app-shell.touch-mode .tab-close,
+.app-shell.touch-mode .tab-add,
+.app-shell.touch-mode .new-tab-btn {
+  width: 30px;
+  height: 30px;
+}
+
+.app-shell.touch-mode .win-btn {
+  width: 48px;
+  height: 44px;
+}
+
+.app-shell.touch-mode .toolbar {
+  height: 50px;
+  padding: 0 12px;
+  gap: 8px;
+}
+
+.app-shell.touch-mode .tool-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+}
+
+.app-shell.touch-mode .address-bar,
+.app-shell.touch-mode .search-box {
+  height: 38px;
+}
+
+.app-shell.touch-mode .crumb-btn {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.app-shell.touch-mode .command-bar {
+  height: 48px;
+  padding: 0 12px;
+}
+
+.app-shell.touch-mode .cmd-btn {
+  height: 36px;
+  min-width: 38px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.app-shell.touch-mode .cmd-menu-item {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.app-shell.touch-mode .category-bar {
+  min-height: 44px;
+  padding: 6px 14px;
+}
+
+.app-shell.touch-mode .cat-pill,
+.app-shell.touch-mode .pp-pill {
+  height: 34px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+
+.app-shell.touch-mode .sidebar-item {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.app-shell.touch-mode .tree-chevron {
+  width: 26px;
+  height: 26px;
+}
+
+.app-shell.touch-mode .list-header {
+  height: 36px;
+}
+
+.app-shell.touch-mode .file-scroll,
+.app-shell.touch-mode .sidebar,
+.app-shell.touch-mode .phone-notif-drawer-body {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.app-shell.touch-mode .row-checkbox {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  opacity: 0.85;
+}
+
+.app-shell.touch-mode .file-row.selected .row-hover-actions,
+.app-shell.touch-mode .grid-card.selected .grid-ql-btn {
+  opacity: 1;
+}
+
+.app-shell.touch-mode .row-act-btn,
+.app-shell.touch-mode .grid-ql-btn {
+  width: 30px;
+  height: 30px;
+}
+
+.app-shell.touch-mode .pp-check {
+  width: 26px;
+  height: 26px;
+  opacity: 0.92;
+}
+
+.app-shell.touch-mode .pp-tile.selected .pp-tile-hover {
+  opacity: 1;
+}
+
+.app-shell.touch-mode .pp-tile-act {
+  width: 32px;
+  height: 32px;
+}
+
+.app-shell.touch-mode .ctx-item {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.app-shell.touch-mode .ql-btn {
+  height: 36px;
+  padding: 0 12px;
+}
+
+.app-shell.touch-mode .ql-edge-nav {
+  width: 46px;
+  height: 64px;
+  opacity: 0.85;
+}
+
+.app-shell.touch-mode .multi-select-bar {
+  padding: 7px 12px;
+  gap: 6px;
+}
+
+.app-shell.touch-mode .msb-btn {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+
+
+

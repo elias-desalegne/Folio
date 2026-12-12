@@ -1,0 +1,30 @@
+[
+    {
+        "merged": "C:\\Users\\elias\\.gradle\\daemon\\8.7\\com.folio.companion.app-release-4:\\mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "C:\\Users\\elias\\.gradle\\daemon\\8.7\\com.folio.companion.app-main-5:\\mipmap-anydpi-v26\\ic_launcher_round.xml"
+    },
+    {
+        "merged": "C:\\Users\\elias\\.gradle\\daemon\\8.7\\com.folio.companion.app-release-4:\\xml_file_paths.xml.flat",
+        "source": "C:\\Users\\elias\\.gradle\\daemon\\8.7\\com.folio.companion.app-main-5:\\xml\\file_paths.xml"
+    },
+    {
+        "merged": "C:\\Users\\elias\\.gradle\\daemon\\8.7\\com.folio.companion.app-release-4:\\mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "C:\\Users\\elias\\.gradle\\daemon\\8.7\\com.folio.companion.app-main-5:\\mipmap-anydpi-v26\\ic_launcher.xml"
+    },
+    {
+        "merged": "com.folio.companion.app-release-4:/drawable_ic_qs_folio_drive.xml.flat",
+        "source": "com.folio.companion.app-main-5:/drawable/ic_qs_folio_drive.xml"
+    },
+    {
+        "merged": "C:\\Users\\elias\\.gradle\\daemon\\8.7\\com.folio.companion.app-release-4:\\drawable_ic_launcher_foreground.xml.flat",
+        "source": "C:\\Users\\elias\\.gradle\\daemon\\8.7\\com.folio.companion.app-main-5:\\drawable\\ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.folio.companion.app-release-4:/drawable_ic_qs_copy_to_pc.xml.flat",
+        "source": "com.folio.companion.app-main-5:/drawable/ic_qs_copy_to_pc.xml"
+    },
+    {
+        "merged": "C:\\Users\\elias\\.gradle\\daemon\\8.7\\com.folio.companion.app-release-4:\\drawable_ic_launcher_background.xml.flat",
+        "source": "C:\\Users\\elias\\.gradle\\daemon\\8.7\\com.folio.companion.app-main-5:\\drawable\\ic_launcher_background.xml"
+    }
+]

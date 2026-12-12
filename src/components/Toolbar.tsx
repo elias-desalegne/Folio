@@ -222,7 +222,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               ))}
             </div>
 
-            {!isVirtual && uiStyle !== 'classic-explorer' && (
+            {!isVirtual && (
               <button
                 className={`addr-pin-btn ${isCurrentPinned ? 'pinned' : ''}`}
                 onClick={(e) => {
@@ -296,15 +296,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             <X size={13} />
           </button>
         )}
-        {uiStyle !== 'classic-explorer' && (
-          <button
-            className={`search-mode-pill ${recursiveSearch ? 'active' : ''}`}
-            onClick={onToggleRecursiveSearch}
-            title="Toggle deep recursive search across subfolders (Ctrl+Shift+F)"
-          >
-            Deep
-          </button>
-        )}
+        <button
+          className={`search-mode-pill ${recursiveSearch ? 'active' : ''}`}
+          onClick={onToggleRecursiveSearch}
+          title="Toggle deep recursive search across subfolders (Ctrl+Shift+F)"
+        >
+          Deep
+        </button>
         <Search size={14} className={`search-icon ${searching ? 'spin' : ''}`} />
       </div>
     </div>

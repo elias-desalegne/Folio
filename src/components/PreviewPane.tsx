@@ -100,7 +100,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({
             ) : !entry.isDir && isVideoPreviewable(entry.extension) ? (
               <video
                 key={entry.path}
-                src={api.toAssetUrl(entry.path)}
+                src={api.toAssetUrl(entry.path, true)}
                 controls
                 className="preview-video"
               />
@@ -114,7 +114,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({
                 />
                 <audio
                   key={entry.path}
-                  src={api.toAssetUrl(entry.path)}
+                  src={api.toAssetUrl(entry.path, true)}
                   controls
                   style={{ width: '100%' }}
                 />
